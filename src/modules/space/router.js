@@ -5,7 +5,6 @@ const SpaceManage = () => import(/* webpackChunkName: "space_manage" */ './compo
 const Blacklist = () => import(/* webpackChunkName: "blacklist" */ './components/blacklist/Blacklist')
 const Bgm = () => import(/* webpackChunkName: "bgm" */ './components/manage/Bgm')
 const Transfer = () => import(/* webpackChunkName: "transfer" */ './components/manage/Transfer')
-const Couplets = () => import(/* webpackChunkName: "couplets" */ './components/manage/Couplets')
 const Epitaph = () => import(/* webpackChunkName: "epitaph" */ './components/manage/Epitaph')
 const FriendsManage = () => import(/* webpackChunkName: "friends-manage" */ './components/friends/FriendsManage')
 const Meeting = () => import(/* webpackChunkName: "meeting" */ './components/meeting/Meeting')
@@ -70,10 +69,6 @@ const routes = [
       {
         path: 'bgm/:id',
         component: Bgm
-      },
-      {
-        path: 'couplets/:id',
-        component: Couplets
       },
       {
         path: 'epitaph/:id',

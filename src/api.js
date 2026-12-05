@@ -7,6 +7,7 @@ import Space from './modules/space/api/index'
 import User from './modules/user/api/index'
 import Report from './modules/report/api/index'
 import Mortuary from './modules/mortuary/api/index'
+import Prayer from './modules/prayer/api'
 
 axios.interceptors.request.use(config => {
   return config
@@ -48,6 +49,8 @@ global.getRequestParam = function() {
   param = JSON.parse(param)
   // 覆盖旧缓存里的 plat，防止历史值（如 wechat）残留导致 iOS 漏带
   param.plat = plat
+  // 全局公共参数：所有网络请求都带上 ios_app_id=qifu（每次重算，兼容旧缓存）
+  param.ios_app_id = 'qifu'
   return param;
 }
 
@@ -82,6 +85,16 @@ global.$axios = axios.create({
 // App 内改用原生网络层发请求（绕开 WebView 的跨域限制与 OPTIONS 预检）
 installHttpAdapter(global.$axios)
 
+// 全局请求参数：任何请求都带上 ios_app_id=qifu。
+// 放在 $axios 实例的拦截器里，可覆盖所有请求，不受 defaults.params 在登录/路由等处被重新赋值的影响。
+global.$axios.interceptors.request.use(config => {
+  config.params = config.params || {}
+  config.params.ios_app_id = 'qifu'
+  return config
+}, error => {
+  return Promise.reject(error)
+})
+
 global.$axios.interceptors.response.use((response) => {
   /*新增拦截器，处理服务器返回*/
   //console.log("interceptors.response",response)
@@ -105,4 +118,5 @@ global.$API = {
   user:User,
   report:Report,
   mortuary:Mortuary,
+  prayer:Prayer,
 }

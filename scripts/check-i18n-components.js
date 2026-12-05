@@ -48,6 +48,7 @@ module.exports = function ({ Vue, i18n, dates, systemText }) {
       if (id === 'vant') return new Proxy({}, { get: () => ({ install() {} }) })
       if (id === '@/config/utils') return { timesToDate: timeToDate, isIphone: () => false, accAdd: (a, b) => a + b, accMul: (a, b) => a * b }
       if (id === '@/config/constant') return {}
+      if (id === './previewSpace') return require('../src/modules/space/components/sacrifice/previewSpace')
       if (id === '@/config/memorial-style') return require('../src/config/memorial-style')
       if (id === '@/config/frame') return { getFrame: () => ({ slice: [80, 120, 90, 110] }), getFrameImage: () => '', getFrameCombineImage: () => '' }
       if (id.indexOf('@/native/') === 0) return { isNative: () => false, isNativeIOS: () => false }

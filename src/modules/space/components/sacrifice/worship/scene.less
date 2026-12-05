@@ -1,0 +1,58 @@
+// Extend the existing sacrifice scene; background, plaque, table and app chrome
+// continue to use the original theme styles and assets from Index.vue.
+@import "~@/config/config.less";
+
+.sacrifice {
+  .sacrifice-worship-subject {
+    position: absolute;
+    top: ~"calc(100px + 21vw)";
+    bottom: 59vw;
+    left: 14vw;
+    right: 14vw;
+    pointer-events: none;
+    > img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; mix-blend-mode: screen; }
+  }
+  &.theme_1 .sacrifice-worship-subject > img { transform: translateY(-16vw); }
+  .sacrifice-tablet-name { position: absolute; left: 50%; top: 45%; transform: translateX(-50%); max-height: 45%; writing-mode: vertical-rl; color: #f1d795; font-family: STKaiti, KaiTi, "Kaiti SC", serif; font-size: 18px; line-height: 1.3; letter-spacing: 5px; text-shadow: 0 1px 2px #42250c; }
+  #item_zuo_zi .sacrifice-new-offerings { top: -26vw; height: 24vw; width: 78vw; justify-content: space-between; align-items: flex-end; }
+  #item_zuo_zi .inner .item.item-xuan-hua { width: 24vw; height: 24vw; background-image: url('./assets/offerings/lotus-flowers.webp') !important; background-size: contain !important; }
+  #item_zuo_zi .inner .item.item_shuiguo { width: 26vw; height: 26vw; transform: translateY(3vw); background-image: url('./assets/offerings/fruit-platter.webp') !important; background-size: contain !important; }
+  #item-xuan-hua.item-xuan-hua { background-image: url('./assets/offerings/lotus-flowers.webp') !important; }
+  #item_zuo_zi_2 .inner { top: -20vw; }
+  #item_zuo_zi_2 .offering-row, #item_zuo_zi_2 .offering-side-items { align-items: flex-end; }
+  #item_zuo_zi_2 .inner .item.item-la-zu {
+    width: 16vw;
+    height: 20vw;
+    flex: 0 0 16vw;
+    background-image: url('./assets/offerings/lotus-lamp.webp') !important;
+    background-size: 16vw 16vw !important;
+    background-position: center ~"calc(100% + 1.6vw)" !important;
+    .zu-huo-anchor { left: 50%; top: 5vw; }
+  }
+  #item_zuo_zi_2 .inner .item.item-xiang-lu {
+    width: 20vw;
+    height: 14vw;
+    flex: 0 0 20vw;
+    background-image: url('./assets/offerings/incense-burner.webp') !important;
+    background-size: 20vw 20vw !important;
+    background-position: center ~"calc(100% + 2.8vw)" !important;
+    .item-xiang-lu-box { bottom: 9.2vw; }
+    .item-xiang {
+      height: 68px;
+      background-image: linear-gradient(#d06a42 0 2px, #7e6142 2px 44px, #b88d4d 44px), linear-gradient(#d06a42 0 2px, #7e6142 2px 44px, #b88d4d 44px), linear-gradient(#d06a42 0 2px, #7e6142 2px 44px, #b88d4d 44px) !important;
+      background-size: 1px 100%;
+      background-repeat: no-repeat;
+      background-position: ~"calc(50% - 4px) center, center center, calc(50% + 4px) center";
+    }
+  }
+  .buttons { padding-bottom: ~"max(5px, env(safe-area-inset-bottom))"; }
+  .buttons .main-buttons > .button { min-height: 44px; border: 0; border-radius: 0; appearance: none; cursor: pointer; font-family: inherit; }
+  .buttons .main-buttons > .button:disabled { opacity: .65; cursor: default; }
+  .buttons .side-buttons .button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 4px; border: 0; background: transparent; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #f5d79b; outline-offset: 2px; }
+  button:active { opacity: .75; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sacrifice .music-button, .sacrifice #item-xuan-hua { animation: none !important; transition: none !important; }
+}

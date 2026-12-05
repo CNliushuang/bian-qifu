@@ -33,46 +33,30 @@
       </div>
     </div>
     <div class="container-bottom">
-      <template v-if="list.length > 0 || visitedList.length > 0 || (publicList.length > 0 && showPublic)">
-        <div class="list" v-if="list.length > 0">
-          <item v-for="item in list" :key="item.id" :item="item"
-                :moreMenu="isSpaceCreator(item)"
-                v-on:item-press="goSpaceDetail"
-                v-on:menu-press="showMoreMenu">
-          </item>
+      <!-- 独立祈福软件：首页展示用户已创建的祈福馆列表，点进去直达祈福场景 -->
+      <div class="list" v-if="prayerList.length > 0">
+        <div class="list-header">
+          <div class="title">{{ $t('我的祈福馆') }}</div>
         </div>
-        <div class="list" v-if="visitedList.length > 0 && showRecentVisited">
-          <div class="list-header">
-            <div class="title">{{ $t('最近浏览的纪念馆') }}</div>
-            <i class="more iconfont icon-gengduo" @click="moreSpaceVisitedMenu"></i>
-          </div>
-          <item v-for="item in visitedList" :key="item.id" :item="item" :moreMenu="true"
-                v-on:item-press="goSpaceDetail"
-                v-on:menu-press="showMoreMenu">
-          </item>
-        </div>
-        <div class="list" v-if="publicList.length > 0 && showPublic">
-          <div class="list-header">
-            <div class="title">{{ $t('样例纪念馆') }}</div>
-            <div class="close" @click.stop="closePublicSpace"><i class="iconfont icon-guanbi1"></i></div>
-          </div>
-          <item v-for="item in publicList" :key="item.id" :item="item"
-                v-on:item-press="goSpaceDetail">
-          </item>
-        </div>
-      </template>
-      <template v-else>
-        <div class="empty" v-if="listLoaded">
-          <div class="text">
-            <div class="note">
-              {{ $t('走了的人只是去了另外一个世界，他/她依然在看着你，感受你的爱。') }}
-            </div>
-          </div>
-          <div class="bottom-button">
-            <van-button type="default" size="large" @click.tap="createSpace">{{ $t('为他/她创建纪念馆') }}</van-button>
+        <button v-for="item in prayerList" :key="item.id" type="button" class="prayer-row" @click.tap="goPrayerSpace(item)">
+          <img :src="prayerImage(item)" alt="" />
+          <span class="prayer-copy">
+            <strong>{{ item.name }}</strong>
+            <small>{{ $t(prayerCategoryLabel(item)) }}</small>
+          </span>
+          <van-icon name="arrow" aria-hidden="true" />
+        </button>
+      </div>
+      <div class="empty" v-else-if="listLoaded">
+        <div class="text">
+          <div class="note">
+            {{ $t('走了的人只是去了另外一个世界，他/她依然在看着你，感受你的爱。') }}
           </div>
         </div>
-      </template>
+        <div class="bottom-button prayer-entry">
+          <van-button type="default" size="large" @click.tap="goPrayer">{{ $t('进入祈福') }}</van-button>
+        </div>
+      </div>
     </div>
     <div class="main-btn" :class="{'x-bottom':isIPhoneX}" @click="showMainMenu">
       <img class="main-btn-image" src="~@/modules/images/main_btn.png" />
@@ -129,6 +113,8 @@
   import config_server from '@/config/config'
   import Item from '@/modules/widget/space/Item'
   import Guide from '@/modules/widget/guide/Guide'  // 引导页组件
+  import PrayerApi from '@/modules/prayer/api'
+  import {objectForSpace} from '@/modules/prayer/catalog'
   import * as auth from '@/native/auth'             // 登录桥接（App 走 Apple 登录）
 
   import Vue from 'vue';
@@ -151,16 +137,13 @@
     data(){
       return {
         list:[],
-        visitedList:[],
-        publicList:[],
+        prayerList:[],   // 祈福馆列表（后端 /prayer/spaces）
         isShowMoreMenu:false,
         menuList:[],
         loginState:LoginState.UNDO,
         showAction:false,
         actions:[],
         needRefreshList:false,
-        showPublic:false,
-        showRecentVisited:true,
         listLoaded:false,
         merchant:null,
         showDeleteDialog:false,
@@ -185,8 +168,7 @@
     computed:{
       ...mapGetters({
         user: 'userStore/user',
-        expire:'userStore/expire',
-        userSetting: 'userStore/userSetting'
+        expire:'userStore/expire'
       }),
       isIPhoneX(){
         return false
@@ -199,7 +181,7 @@
         if (!newVal){
           this.loginState = LoginState.UNDO
           this.list = []
-          this.visitedList = []
+          this.prayerList = []
           return
         }
         this.userChanged()
@@ -208,41 +190,12 @@
         if (newVal){
           this.tokenExpire()
         }
-      },
-      userSetting(){
-        this.initShowPublic()
-        if (this.showPublic){
-          this.getSpacesPublic()
-        }
-        this.initShowRecentVisited()
-        if (this.showRecentVisited){
-          this.getSpacesVisited()
-        }
       }
     },
     methods:{
       ...mapActions({
-        setUserSetting: 'userStore/setUserSetting',
         updateRequestParams:'userStore/updateRequestParams'
       }),
-      initShowPublic(){
-        let result = true
-        if (!this.userSetting || this.userSetting && this.userSetting['public_space_close']){
-          result = false
-        }
-        this.showPublic = result
-      },
-      // 最近浏览的纪念馆开关：setting 不存在或为 '0' 时显示，'1' 时隐藏
-      initShowRecentVisited(){
-        let result = true
-        if (this.userSetting && this.userSetting['recent_visited_close'] === '1'){
-          result = false
-        }
-        this.showRecentVisited = result
-        if (!result){
-          this.visitedList = []
-        }
-      },
       /**
        * 引导页"进入纪念馆"回调：用户主动触发 -> 走微信授权
        * Guide 内部已记录"本轮已展示"，再次 tryLogin 时不会重复弹出
@@ -253,41 +206,34 @@
         this.$router.push('/login')
       },
       getSpaceList(){
-        this.getSpacesPersonal()
-        if (this.showPublic){
-          this.getSpacesPublic()
-        }
+        this.getPrayerList()
+      },
+      // 加载用户已创建的祈福馆（后端 /prayer/spaces）
+      getPrayerList(){
+        PrayerApi.listSpaces().then(rsp=>{
+          this.prayerList = rsp || []
+          this.listLoaded = true
+        }).catch(error=>{
+          console.log("error:",error)
+          this.listLoaded = true
+        })
+      },
+      prayerImage(space){
+        let obj = objectForSpace(space)
+        return obj ? obj.image : ''
+      },
+      prayerCategoryLabel(space){
+        let map = { BUDDHIST:'佛教', TAOIST:'道教', ANCESTOR:'先辈' }
+        return map[space.prayerCategory] || '祈福'
+      },
+      goPrayerSpace(item){
+        Link(`/prayer/${item.id}`)
       },
       getSpacesPersonal(){
         $API.home.getSpaceList((rsp)=>{
           this.list = rsp
           this.listLoaded = true
         },(error)=>{
-          console.log("error:",error)
-        })
-      },
-      getSpacesPublic(){
-        $API.home.getSpacesPublic({start:0,limit:6},(rsp)=>{
-          this.publicList = rsp
-        },(error)=>{
-          console.log("error:",error)
-        })
-      },
-      getSpacesVisited(){
-        if (!this.showRecentVisited){
-          this.visitedList = []
-          return
-        }
-        let that = this
-        $API.home.getSpacesVisited({start:0,limit:3},(rsp)=>{
-          that.visitedList = rsp.map(item=>{
-            if (item){
-              let o = item
-              o.isVisited = true
-              return o
-            }
-          })
-        },error=>{
           console.log("error:",error)
         })
       },
@@ -340,29 +286,15 @@
         this.showAction = false
         this.actions = []
       },
-      moreSpaceVisitedMenu(){
-        this.menuList = [ {
-          id:'clear_visited',
-          name: '清空浏览记录',
-        }]
-        this.isShowMoreMenu = true
-      },
       showMainMenu(){
+        // 独立祈福软件：主菜单不再有「创建纪念馆」「云追悼会（讣告）」入口
         this.menuList = [ {
-          id:'create',
-          name: '创建纪念馆',
-        }]
-        // 云追悼会（讣告）属中文语境功能，非中文语言（ja/en/ko）下隐藏入口
-        if (this.$isChineseLocale){
-          this.menuList.push({
-            id:'meeting',
-            name: '云追悼会（讣告）',
-          })
-        }
-        this.menuList.push({
+          id:'prayer',
+          name: '创建祈福',
+        }, {
           id:'user_center',
           name: '个人信息',
-        })
+        }]
         let appid = window.app_id || config_server.wechatAppId
         if(appid && appid == 'wx502b2e237549374c'){
           this.menuList.push({
@@ -434,26 +366,17 @@
           return
         }
         switch (menu.id) {
-          case 'create':
-            this.createSpace()
+          case 'prayer':
+            this.goPrayer()
             break
           case 'feedback':
             this.goFeedback()
-            break
-          case 'delete_visited':
-            this.deleteSpaceVisited(menu.data)
             break
           case 'modify_space':
             Link(`/space/create?space_id=${menu.data.id}`)
             break
           case 'delete_space':
             this.deleteSpace(menu.data)
-            break
-          case 'clear_visited':
-            this.clearSpaceVisited()
-            break
-          case 'meeting':
-            this.goMeetingIntro()
             break
           case 'user_center':
             this.goUserCenter()
@@ -479,6 +402,11 @@
       goFeedback(){
         let url = 'https://support.qq.com/product/63016'
         window.open(url)
+      },
+      goPrayer(){
+        // 先关掉主菜单弹窗，再跳转；query 用 Link 的第二个参数传（不能拼在 path 里）
+        this.isShowMoreMenu = false
+        Link('/prayer', {picker: '1'})
       },
       goMeetingIntro(){
         Link(`/meeting_intro`)
@@ -534,39 +462,6 @@
             done(false)
           })
         }
-      },
-      deleteSpaceVisited(space){
-        let that = this
-        $API.home.deleteSpaceVisited({
-          sid: space.id
-        },rsp=>{
-          let index = that.visitedList.findIndex(some=>{
-            return space.id === some.id
-          })
-          if (index > -1){
-            that.visitedList.splice(index,1)
-          }
-        }, error=>{
-            this.$toast(t('删除失败，请稍后重试'))
-        })
-      },
-      clearSpaceVisited(){
-        let that = this
-        $API.home.clearSpaceVisited(rsp=>{
-            that.visitedList = []
-          }, error=>{
-            this.$toast(t('操作失败，请稍后重试'))
-        })
-      },
-      closePublicSpace(){
-        this.$dialog.confirm({
-          message: t('确认关闭样例馆入口吗？')
-        }).then(() => {
-          this.setUserSetting({key:'public_space_close',value:'1'})
-          this.showPublic = false
-        }).catch(()=>{
-
-        })
       },
       registerEvent(){
         eventHub.$on(constant.EVENT_CREATE_SPACE_SUCCESS,this.getSpaceList)
@@ -648,7 +543,6 @@
         this.loginState = LoginState.DONE //完成登录
         this.dispatchWithQuery()
         this.getSpaceList()
-        this.getSpacesVisited()
         // 自动进入"最后访问的纪念馆"暂时关闭：登录后停留在列表页，由用户自己点进馆
         // this.tryEnterLastSpace()
 
@@ -876,7 +770,6 @@
       if (this.loginState === LoginState.DONE && this.needRefreshList){
         this.needRefreshList = false
         this.getSpaceList()
-        this.getSpacesVisited()
       }
     },
     beforeDestroy() {
@@ -1004,6 +897,37 @@
             color: #666666;
           }
         }
+        .prayer-row{
+          display:flex;
+          align-items:center;
+          gap:12px;
+          width:100%;
+          min-height:72px;
+          padding:10px 20px;
+          border:0;
+          border-bottom:1px solid #eee;
+          background:#fff;
+          text-align:left;
+          font:inherit;
+          cursor:pointer;
+          img{
+            width:48px;
+            height:64px;
+            object-fit:contain;
+            background:#120f0c;
+            border-radius:4px;
+          }
+          .prayer-copy{
+            display:flex;
+            flex:1;
+            flex-direction:column;
+            gap:4px;
+            min-width:0;
+            strong{ font-size:15px; color:#333; }
+            small{ font-size:12px; color:#999; }
+          }
+          .van-icon{ color:#999; }
+        }
       }
       .empty {
         .text {
@@ -1018,6 +942,14 @@
           display: flex;
           justify-content: center;
           margin-top: 12px;
+          &.prayer-entry {
+            margin-top: 10px;
+            .van-button--large {
+              background-color: transparent;
+              color: @MAIN_THEME_COLOR;
+              border: 1px solid @MAIN_THEME_COLOR;
+            }
+          }
           .van-button--large{
             width: 90%;
             color: white;

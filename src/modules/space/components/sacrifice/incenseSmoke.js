@@ -484,7 +484,7 @@ const SMOKE_WIDTH_SCALE = 2;         // widen each plume without increasing opac
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 export default class IncenseSmoke {
-  constructor(canvas) {
+  constructor(canvas, options = {}) {
     this.canvas = canvas;
     this.ctx = canvas && canvas.getContext('2d');
     // Display size stays the same as the old ribbon so the layout is untouched.
@@ -508,11 +508,13 @@ export default class IncenseSmoke {
     this.scaleX = this.canvas.width / WORLD_W;
     this.scaleY = this.canvas.height / WORLD_H;
 
-    this.system = new Particles.ParticleSystem([
-      Object.assign({}, SMOKE_BASE, { name: '左香', x: 604, y: EMIT_Y }),
-      Object.assign({}, SMOKE_BASE, { name: '中香', x: 637, y: EMIT_Y }),
-      Object.assign({}, SMOKE_BASE, { name: '右香', x: 670, y: EMIT_Y }),
-    ]);
+    // 三路烟的参数完全不变；只支持按索引取单路，供祈福页像 bian-mobile 那样分三个画布定位。
+    const emitterX = [604, 637, 670];
+    const emitterNames = ['左香', '中香', '右香'];
+    const emitterIndexes = options.emitterIndex == null ? [0, 1, 2] : [options.emitterIndex];
+    this.system = new Particles.ParticleSystem(emitterIndexes.map(index =>
+      Object.assign({}, SMOKE_BASE, { name: emitterNames[index], x: emitterX[index], y: EMIT_Y })
+    ));
     this.system.prewarm(3); // start with the smoke already lit
 
     this.loop = this.loop.bind(this);

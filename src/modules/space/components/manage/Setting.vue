@@ -2,7 +2,6 @@
   <div class="setting-container">
     <van-cell-group v-if="space && isSpaceCreator">
       <van-cell :title="$t('自定义墓志铭')" :is-link="true" @click.stop="enterEpitaph"></van-cell>
-      <van-cell v-if="showCouplets" :title="$t('自定义挽联')" :is-link="true" @click.stop="enterCouplets"></van-cell>
       <van-cell :title="$t('自定义主题')" :is-link="true" @click.stop="goSwitchTheme"></van-cell>
       <van-cell :title="$t('自定义相框')" :is-link="true" @click.stop="goSwitchFrame"></van-cell>
     </van-cell-group>
@@ -121,7 +120,7 @@
   import PageHeader from '@/modules/widget/PageHeader'
 
   import {getFrames, DEFAULT_FRAME_ID} from '@/config/frame'
-  import {getMemorialStyle, getMemorialThemeVariant} from '@/config/memorial-style'
+  import {getMemorialThemeVariant} from '@/config/memorial-style'
   import themeBackground1 from '../sacrifice/images/generated/mobile-theme1/memorial-hall-chinese.webp'
   import themeBackgroundWestern1 from '../sacrifice/images/generated/mobile-theme1/memorial-hall-western.webp'
   import themeBackgroundJapanese1 from '../sacrifice/images/generated/mobile-theme1/memorial-hall-japanese.webp'
@@ -175,9 +174,6 @@
         ...mapGetters({
           user: 'userStore/user',
         }),
-        showCouplets(){
-          return getMemorialStyle(this.$locale) === 'chinese'
-        },
         isSpaceCreator(){
           let result = false
           if (this.space && this.user && this.user.id === this.space.creatorId){
@@ -206,12 +202,6 @@
             return
           }
           Link(`/space/epitaph/${this.space.id}`)
-        },
-        enterCouplets(){
-          if (!this.isSpaceCreator || !this.showCouplets){
-            return
-          }
-          Link(`/space/couplets/${this.space.id}`)
         },
         goSwitchTheme(){
           this.showThemes = true

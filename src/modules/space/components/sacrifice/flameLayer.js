@@ -231,6 +231,11 @@ class FlameLayer {
     }
   }
 
+  clear() {
+    this.flames.slice().forEach(flame => this.removeFlame(flame));
+    this.pending.slice().forEach(flame => this.removeFlame(flame));
+  }
+
   destroy() {
     this.flames = [];
     this.pending = [];

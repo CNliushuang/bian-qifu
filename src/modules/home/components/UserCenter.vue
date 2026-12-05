@@ -54,6 +54,7 @@
             <span class="price-unit">{{ $t('/年') }}</span>
           </div>
           <div class="vip-benefits">{{ $t('会员权益：纪念馆内全部祭奠物品（送花、瓜果贡品、酒席、花圈、长明灯等）免费无限使用，无广告打扰。') }}</div>
+          <div class="vip-benefits">{{ $t('会员还可直接使用祈福功能，不按单项收费。') }}</div>
           <div class="vip-renew">{{ $t('订阅将自动续订，除非在当前周期结束前至少 24 小时于「设置 → Apple ID → 订阅」中取消。续订费用将从您的 iTunes 账户扣除，到期前不会涨价。') }}</div>
           <!-- 审核 3.1.2：App 内必须提供「恢复购买」，换设备/重装后取回已购订阅 -->
           <div class="vip-restore" @click="restorePurchases">{{ $t('恢复购买') }}</div>
@@ -77,13 +78,6 @@
         <span class="lang-title">{{ $t('语言') }}</span>
         <span class="lang-current">{{ currentLanguageName }}</span>
       </van-cell>
-      <!-- 首页“最近浏览的纪念馆”开关：关闭后首页不展示，可在此随时重新开启 -->
-      <van-switch-cell
-        :title="$t('显示最近浏览的纪念馆')"
-        active-color="#825621"
-        v-model="showRecentVisited"
-        @change="onToggleRecentVisited">
-      </van-switch-cell>
       <!-- 上架必填：App 内必须能访问隐私政策与用户协议（App 内打开官网页面，可返回） -->
       <van-cell class="doc-cell" @click="goPrivacy" :is-link="true">
         <span>{{ $t('隐私政策') }}</span>
@@ -147,8 +141,7 @@ export default {
   },
   computed: {
     ...mapGetters({
-      user: 'userStore/user',
-      userSetting: 'userStore/userSetting'
+      user: 'userStore/user'
     }),
     supportPay(){
       return config_server.supportPay
@@ -175,32 +168,12 @@ export default {
       }))
     }
   },
-  watch: {
-    // 设置从后端拉回/更新时，同步开关显示状态
-    userSetting(){
-      this.syncRecentVisitedSwitch()
-    }
-  },
   methods: {
     ...mapActions({
-      updateUserInfo: 'userStore/updateUserInfo',
-      setUserSetting: 'userStore/setUserSetting',
+      updateUserInfo: 'userStore/updateUserInfo'
     }),
     goLogs(){
       Link(`/store/logs`)
-    },
-    // 最近浏览开关：与首页 List.vue 的 initShowRecentVisited 共用同一 setting key
-    syncRecentVisitedSwitch(){
-      this.showRecentVisited = !(this.userSetting && this.userSetting['recent_visited_close'] === '1')
-    },
-    onToggleRecentVisited(value){
-      this.setUserSetting({key:'recent_visited_close', value: value ? '0' : '1'}).then(() => {
-        this.$toast(t('设置已保存'))
-      }).catch(() => {
-        this.$toast(t('设置失败，请稍后重试'))
-        // 接口失败：还原到真实状态，避免开关与实际不符
-        this.syncRecentVisitedSwitch()
-      })
     },
     // 隐私政策 / 用户协议：在 App 内打开官网文档页（容器页自带返回按钮）
     goPrivacy(){
@@ -482,7 +455,6 @@ export default {
       this.name = this.user.name
       this.avatarUrl = this.user.avatarUrl
     }
-    this.syncRecentVisitedSwitch()
     // 先用缓存的真价兜底，再只读刷新一次真价（不初始化内购、不会自动发起购买）
     this.vipPriceText = this.readCachedVipPrice()
     this.loadVipPriceOnly()

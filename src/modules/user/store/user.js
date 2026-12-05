@@ -42,7 +42,7 @@ function clearRequestToken () {
 const state = {
   token: '',
   user:null,
-  user_setting_keys:['bgm_play_state','bgm_key','public_space_close','recent_visited_close'],
+  user_setting_keys:['bgm_play_state','bgm_key'],
   user_setting:null,
   expire:false,
   merchant:null,//殡仪馆数据

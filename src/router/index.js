@@ -6,6 +6,7 @@ import Space from '@/modules/space/router'
 import Report from '@/modules/report/router'
 import Mortuary from '@/modules/mortuary/router'
 import User from '@/modules/user/router'
+import Prayer from '@/modules/prayer/router'
 import store from '@/store';
 
 Vue.use(Router)
@@ -23,11 +24,21 @@ const router = new Router({
     ...Space,
     ...Report,
     ...Mortuary,
-    ...User
+    ...User,
+    ...Prayer
   ]
 })
 
 router.beforeEach((to, from, next) => {
+  // 仅开发环境允许用固定样例预览原祭拜组件，不放开真实馆或生产登录。
+  if (process.env.NODE_ENV === 'development' && to.path === '/space/sacrifice/preview') {
+    next();
+    return;
+  }
+  if (process.env.NODE_ENV === 'development' && to.path === '/prayer/preview') {
+    next();
+    return;
+  }
   if(to.query.app_id){
       window.app_id = to.query.app_id;
   }

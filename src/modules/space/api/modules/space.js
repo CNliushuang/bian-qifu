@@ -79,7 +79,7 @@ export default {
       errorCb && errorCb(error)
     })
   },
-  createSpace({type,name, users,themeId,customTheme,epitaph,combineImage,showEpitaph,showCouplet,backgroundId}, successCb, errorCb) {
+  createSpace({type,name, users,themeId,customTheme,epitaph,combineImage,showEpitaph,backgroundId}, successCb, errorCb) {
     let param = {
       type,
       name,
@@ -105,10 +105,6 @@ export default {
 
     if (showEpitaph !== undefined){
       param.showEpitaph = showEpitaph
-    }
-
-    if (showCouplet !== undefined){
-      param.showCouplet = showCouplet
     }
 
     $axios.post(`/spaces`, JSON.stringify(param)).then(response => {
@@ -362,17 +358,6 @@ export default {
     })
   },
 
-  modifyCouplets({sid, left, right}, successCb, errorCb) {
-    let param = {
-      left,
-      right
-    }
-    $axios.put(`/spaces/${sid}/couplets`, JSON.stringify(param)).then(response => {
-      successCb && successCb(response.data)
-    }).catch(error => {
-      errorCb && errorCb(error)
-    })
-  },
   updateSpace({sid,param}, successCb, errorCb) {
     $axios.patch(`/spaces/${sid}`, JSON.stringify(param)).then(response => {
       successCb && successCb(response.data)

@@ -59,6 +59,7 @@
                 <span class="price-unit">{{ $t('/年') }}</span>
               </div>
               <div class="vip-benefits">{{ $t('会员权益：纪念馆内全部祭奠物品（送花、瓜果贡品、酒席、花圈、长明灯等）免费无限使用，无广告打扰。') }}</div>
+              <div class="vip-benefits">{{ $t('会员还可直接使用祈福功能，不按单项收费。') }}</div>
               <div class="vip-renew">{{ $t('订阅将自动续订，除非在当前周期结束前至少 24 小时于「设置 → Apple ID → 订阅」中取消。续订费用将从您的 iTunes 账户扣除，到期前不会涨价。') }}</div>
               <!-- 审核 3.1.2：App 内必须提供「恢复购买」，换设备/重装后取回已购订阅 -->
               <div class="vip-restore" @click="restorePurchases">{{ $t('恢复购买') }}</div>
@@ -246,10 +247,6 @@
             }, (rsp)=>{
               this.space = rsp;
               this.updateSpaceDetail(this.space)
-              if (this.space.couplets){
-                this.coupletsLeft = this.space.couplets.left
-                this.coupletsRight = this.space.couplets.right
-              }
               resolve()
             }, error=>{
               reject(error)

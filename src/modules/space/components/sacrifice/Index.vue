@@ -10,15 +10,19 @@
     <div class="memorial-plaque" v-if="space" role="heading" aria-level="1">
       <span class="memorial-plaque-title">{{space.name}}</span>
     </div>
-    <template v-if="space && space.combineImage == 1">
+    <div class="sacrifice-worship-subject" v-if="worshipSubject">
+      <img :src="worshipSubject.image" :alt="worshipSubject.name" />
+      <span class="sacrifice-tablet-name" v-if="worshipSubject.category === 'memorial'">{{ tabletName }}</span>
+    </div>
+    <template v-if="!worshipSubject && space && space.combineImage == 1">
       <div class="yi-xiang-box combine">
         <div class="xiang_kuang" :style="combineFrameStyle" @click="goSurvey">
           <div class="yi_xiang" :style="combineInnerStyle"></div>
         </div>
       </div>
     </template>
-    <template v-else>
-      <div class="yi-xiang-box single" v-if="space && space.spaceUsers.length <= 1">
+    <template v-else-if="!worshipSubject">
+      <div class="yi-xiang-box single" v-if="space && space.spaceUsers.length === 1">
         <div class="xiang_kuang" :style="frameStyle" @click="goSurvey">
           <div class="yi_xiang" :style="{'background-image':`url(${space && space.spaceUsers[0].avatarUrl})`}"></div>
         </div>
@@ -39,16 +43,9 @@
       {{space.epitaph}}
     </div>
 
-    <div id="dui_lian_box" v-if="memorialStyle === 'chinese' && space && space.showCouplet">
-      <div class="inner" style="padding: 9vh 15px 0px;" v-if="space && space.id>0">
-        <div class="dui_lian" style="float: left;">{{space &&space.couplets && space.couplets.left}}</div>
-        <div class="dui_lian" style="float: right;">{{space &&space.couplets && space.couplets.right}}</div>
-      </div>
-    </div>
-
     <div id="main-box">
       <div class="inner">
-        <div id="item_hua_bg">
+        <div id="item_hua_bg" v-if="!worshipSubject">
           <div class="inner" style="padding-top:25vw; padding-left: 5vw;padding-right: 5vw;">
             <div id="hua_box">
               <div class="hua"
@@ -65,16 +62,9 @@
         <div id="item_zuo_zi_box">
           <div id="item_zuo_zi_box_inner">
             <div id="item_zuo_zi">
-              <div class="inner">
-                <template v-for="(item, index) in item01" v-if="index <8">
-                  <div
-                    :key="index"
-                    :class="`${item.id}`"
-                    class="item"
-                    v-if="item.id!=='item-zhang-min-ding'"
-                  ></div>
-                  <change-ming-deng v-else></change-ming-deng>
-                </template>
+              <div class="inner sacrifice-new-offerings">
+                <div class="item item-xuan-hua" v-if="hasOffering('item-xuan-hua')" :aria-label="$t('送花')"></div>
+                <div class="item item_shuiguo" v-if="hasOffering('item_shuiguo')" :aria-label="$t('供果')"></div>
               </div>
             </div>
           </div>
@@ -87,15 +77,6 @@
                 <div class="offering-row">
                 <div class="offering-side offering-side-left" :tabindex="memorialStyle === 'western' ? 0 : null" :aria-label="memorialStyle === 'western' ? $t('点烛') : null">
                 <div class="offering-side-items">
-                <template v-for="(item, index) in item02" v-if="index<3 && (memorialStyle === 'chinese' || item.id)">
-                  <div
-                    :key="index"
-                    :class="`${item.id}`"
-                    class="item"
-                    v-if="item.id!=='item-zhang-min-ding'"
-                  ></div>
-                  <change-ming-deng v-else></change-ming-deng>
-                </template>
                 <div class="item item-la-zu" v-if="memorialStyle === 'chinese'">
                   <div id="zu-huo-1" class="zu-huo-anchor"></div>
                 </div>
@@ -123,15 +104,6 @@
                     <div :id="'western-candle-' + index" class="zu-huo-anchor western-candle-anchor"></div>
                   </div>
                 </template>
-                <template v-for="(item, index) in item02" v-if="index>=6 && index <=8 && (memorialStyle === 'chinese' || item.id)">
-                  <div
-                    :key="index"
-                    :class="`${item.id}`"
-                    class="item"
-                    v-if="item.id!=='item-zhang-min-ding'"
-                  ></div>
-                  <change-ming-deng v-else></change-ming-deng>
-                </template>
                 </div>
                 </div>
                 </div>
@@ -141,7 +113,7 @@
         </div>
 
 
-        <div class="big-fire-box">
+        <div class="big-fire-box" v-if="false">
           <div class="inner">
             <canvas id="big-fire" style="width: 100px;height: 100px;visibility: hidden;" :style="{'visibility': showZhiQianCanvas?'visible':'hidden'}"></canvas>
           </div>
@@ -161,15 +133,15 @@
 
         <div class="buttons">
           <div class="main-buttons">
-            <div class="button" @click="jibai()">{{ $t('上香') }}</div>
-            <div class="button" @click="dianlazu()">{{ $t('点烛') }}</div>
-            <div class="button" @click="shaozhi()">{{ $t('纸钱') }}</div>
-            <div class="button" @click="goMoreOperate()">{{ $t('更多') }}</div>
+            <button class="button" type="button" :disabled="buyBusy || !space" @click="jibai()">{{ $t('上香') }}</button>
+            <button class="button" type="button" :disabled="buyBusy || !space" @click="dianlazu()">{{ $t('点烛') }}</button>
+            <button class="button" type="button" :disabled="buyBusy || !space" @click="flower()">{{ $t('送花') }}</button>
+            <button class="button" type="button" :disabled="buyBusy || !space" @click="offerFruit()">{{ $t('供果') }}</button>
           </div>
           <div class="side-buttons">
-            <div class="button" @click="goSacrifice" v-if="false">
-              <img src="~@/modules/images/jibai.svg" :alt="$t('祭拜')" />
-            </div>
+            <button class="button" type="button" @click="showSubjectPicker = true" :aria-label="$t('供奉对象')">
+              <img src="~@/modules/images/jibai.svg" alt="" />
+            </button>
             <div class="button" @click="goMessage">
               <img src="~@/modules/images/message.svg" :alt="$t('留言')" />
             </div>
@@ -202,6 +174,7 @@
 
       <div id="item-xuan-hua" class="item-xuan-hua"></div>
     </div>
+    <worship-subjects v-model="showSubjectPicker" :selected-id="worshipSubjectId" @select="selectWorshipSubject" />
     <message v-if="showMessage" v-on:confirm="messageConfirm" v-on:cancel="messageCancel" :product="currentProduct"></message>
 
     <van-action-sheet
@@ -257,6 +230,9 @@
   import {Link,setLastSpaceId,getLastSpaceId,clearLastSpaceId} from '@/config/utils';
   import constant from '@/config/constant';
   import {consumePendingBackgroundId} from './pendingSpace';
+  import {isSacrificePreview, createPreviewSpace} from './previewSpace';
+  import WorshipSubjects from './worship/WorshipSubjects';
+  import {objects as worshipObjects} from './worship/catalog';
   import {getFrameImage, getFrame, getFrameCombineImage} from '@/config/frame';
   import {getMemorialStyle, getMemorialThemeVariant} from '@/config/memorial-style';
 
@@ -307,6 +283,9 @@
         item_02: new Array(9).fill({}),
         spaceId: 0,
         space: null,
+        previewSpace: null,
+        worshipSubjectId: '',
+        showSubjectPicker: false,
         spaceDetailRequestId: 0,
         // 列表点击进馆时由列表项透传的 backgroundId，首帧即可应用正确主题，避免闪默认主题
         pendingBackgroundId: 1,
@@ -340,6 +319,7 @@
       }
     },
     components: {
+      WorshipSubjects,
       ChangeMingDeng,
       Message
     },
@@ -347,6 +327,16 @@
       ...mapGetters({
         user: 'userStore/user'
       }),
+      isLayoutPreview() {
+        return isSacrificePreview(this.$route);
+      },
+      worshipSubject() {
+        return this.worshipSubjectId ? worshipObjects.find(item => item.id === this.worshipSubjectId) || null : null;
+      },
+      tabletName() {
+        const users = this.space && this.space.spaceUsers || [];
+        return users.map(item => item.name).filter(Boolean).join('·');
+      },
       huaQuan() {
         return this.space && this.space.products.filter((item) => item == 'item-hua-quan');
       },
@@ -363,6 +353,7 @@
         return this.space && this.space.products.includes('item-zhang-min-ding');
       },
       canComment(){
+        if (!this.user) return false;
         let result = true
         let currentUserId = this.user.id
         if (this.space && currentUserId !== this.space.creatorId && this.space.config.commentScope == 'member' ){
@@ -374,7 +365,7 @@
         return result
       },
       theme(){
-        // backgroundId 同时作为整套场景的主题 ID：背景、匾额、挽联和祭桌可按同一 ID 成套切换。
+        // backgroundId 同时作为整套场景的主题 ID：背景、匾额和祭桌可按同一 ID 成套切换。
         // 优先用详情接口返回的 space.backgroundId；进馆首帧 space 尚未加载时，
         // 回退到列表项透传的 pendingBackgroundId，避免先闪默认主题(theme_1)再切到设置的主题。
         const themeId = (this.space && this.space.backgroundId) || this.pendingBackgroundId || 1
@@ -511,9 +502,28 @@
       }
     },
     methods: {
+      hasOffering(id) {
+        return !!(this.space && this.space.products && this.space.products.indexOf(id) >= 0);
+      },
+      selectWorshipSubject(id) {
+        if (id && !worshipObjects.some(item => item.id === id)) return;
+        try {
+          localStorage.setItem('bian-sacrifice-subject-' + this.spaceId, id);
+          this.worshipSubjectId = id;
+          this.showSubjectPicker = false;
+        } catch (error) {
+          this.$toast(t('保存失败，请稍后重试'));
+        }
+      },
+      previewOnly() {
+        if (!this.isLayoutPreview) return false;
+        this.$toast(t('当前为页面预览'));
+        return true;
+      },
       initIncenseSmoke() {
         if (!this.showXiangCanvas || !this.$refs.incenseSmokeCanvas) return;
         this.destroyIncenseSmoke();
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         this._incenseSmokeRenderer = new IncenseSmoke(this.$refs.incenseSmokeCanvas);
       },
       destroyIncenseSmoke() {
@@ -536,6 +546,13 @@
       buy(productId, callback) {
         // 防重入：祭品购买（云币即时扣费）进行中时忽略再次点击
         if (this.buyBusy) return
+        if (this.isLayoutPreview) {
+          const id = productId === 'package-shang-xiang-ji-bai' ? 'item-xiang' : productId;
+          if (this.space.products.indexOf(id) < 0 || (id === 'item-la-zu' && this.memorialStyle === 'western')) this.space.products.push(id);
+          if (callback) callback();
+          this.$toast(t('当前为页面预览'));
+          return;
+        }
         let that = this;
         // 无云币模式：非免费馆不使用收费祭品，引导开通会员（iOS 走内购）
         // Apple 来源用户的上香、点烛不判断花费，直接放过
@@ -685,6 +702,9 @@
           }, 5000)
         });
       },
+      offerFruit() {
+        this.buy('item_shuiguo', () => this.getSpaceDetail());
+      },
 
       //纸钱
       shaozhi() {
@@ -738,16 +758,19 @@
       },
       //留言板
       goMessage() {
+        if (this.previewOnly()) return;
         Link(`/space/message_container/${this.spaceId}`)
       },
       //首页（返回纪念馆首页）
       goSurvey() {
+        if (this.previewOnly()) return;
         Link(`/space/detail/${this.spaceId}`)
       },
       goSacrifice(){
         this.showSacrificeAction = true
       },
       goSetting(){
+        if (this.previewOnly()) return;
         Link(`/space/manage/${this.space.id}?active=setting`)
       },
       goSettingOperate() {
@@ -811,11 +834,13 @@
       },
       //更多（商城）
       goMoreOperate() {
+        if (this.previewOnly()) return;
         Link(`/store/info?space_id=${this.spaceId}`)
       },
       //转发（与纪念馆详情页转发逻辑一致）
       //按需求：跳过"发送给亲属/发送给朋友"中间弹窗，点击即拉起微信
       goShare() {
+        if (this.previewOnly()) return;
         this.shareSpace('space_detail')
       },
       onShareSelect(item) {
@@ -847,6 +872,7 @@
       },
       //音乐（与纪念馆详情页音乐按钮逻辑一致）
       goBgmAction() {
+        if (this.previewOnly()) return;
         if (this.isSpaceCreator) {
           this.bgmActions = []
           this.bgmActions.push({
@@ -940,6 +966,13 @@
         this.$router.replace('/list');
       },
       getSpaceDetail() {
+        if (this.isLayoutPreview) {
+          if (!this.previewSpace) this.previewSpace = createPreviewSpace();
+          this.space = this.previewSpace;
+          this.showXiangCanvas = this.space.products.indexOf('item-xiang') >= 0;
+          this.showLaZuHuo();
+          return;
+        }
         let that = this;
         const requestId = ++this.spaceDetailRequestId;
         $API.space.getSpaceDetail({sid: that.spaceId}, (resp) => {
@@ -1719,15 +1752,6 @@
         //
         // }, 1000)
       },
-      updateCouplets(data) {
-        if (data && this.space) {
-          if (this.space.couplets){
-            this.space.couplets.left = data.left
-            this.space.couplets.right = data.right
-          }
-          this.space.showCouplet = data.showCouplet
-        }
-      },
       updateEpitaph(data){
         if (data && this.space) {
           this.space.epitaph = data.epitaph
@@ -1781,7 +1805,6 @@
         });
       },
       registerEvent() {
-        eventHub.$on(constant.EVENT_UPDATE_COUPLETS_SUCCESS, this.updateCouplets)
         eventHub.$on(constant.EVENT_UPDATE_EPITAPH_SUCCESS, this.updateEpitaph)
         eventHub.$on(constant.EVENT_BUY_PRODUCT_SUCCESS, this.buySuccess)
         eventHub.$on(constant.EVENT_CHANGE_BACKGROUND_SUCCESS, this.updateBackground)
@@ -1792,6 +1815,12 @@
     },
     created() {
       this.spaceId = this.$route.params.id;
+      try {
+        const saved = localStorage.getItem('bian-sacrifice-subject-' + this.spaceId);
+        this.worshipSubjectId = saved === null
+          ? (this.isLayoutPreview && this.$route.query.original !== '1' ? 'guanyin' : '')
+          : (saved === '' || worshipObjects.some(item => item.id === saved) ? saved : '');
+      } catch (error) { this.worshipSubjectId = ''; }
       this.isAutoEntered = this.$route.query && this.$route.query.auto === '1';
       console.log(this.spaceId);
       // 优先用列表项已带的主题信息，首帧即应用正确主题，避免默认主题闪一下
@@ -1803,8 +1832,7 @@
       this.registerEvent()
     },
     mounted() {
-      this.initBigFire();
-      this.initSmoke();
+      this.$nextTick(this.initIncenseSmoke);
       // this.initYan();
       // 烛火不再自建 PIXI：flameLayer 在第一次 addFlame 时懒初始化（点烛/长明灯挂载时）
     },
@@ -1833,7 +1861,6 @@
       this.clearSpaceDetail()
       // 销毁统一火焰层：释放唯一的 WebGL 上下文、ticker 和全屏画布，防止来回进页反复累积
       flameLayer.destroy()
-      eventHub.$off(constant.EVENT_UPDATE_COUPLETS_SUCCESS, this.updateCouplets)
       eventHub.$off(constant.EVENT_UPDATE_EPITAPH_SUCCESS, this.updateEpitaph)
       eventHub.$off(constant.EVENT_BUY_PRODUCT_SUCCESS, this.buySuccess)
       eventHub.$off(constant.EVENT_CHANGE_BACKGROUND_SUCCESS, this.updateBackground)
@@ -1916,19 +1943,8 @@
   }
 
   .sacrifice.theme_1 {
-    background-image: url("./images/generated/mobile-theme1/memorial-hall-chinese.webp") !important;
-    background-repeat: no-repeat !important;
-    background-size: cover !important;
-    background-position: center center !important;
-  }
-  .sacrifice.theme_1.memorial-style-western {
-    background-image: url("./images/generated/mobile-theme1/memorial-hall-western.webp") !important;
-  }
-  .sacrifice.theme_1.memorial-theme-japanese {
-    background-image: url("./images/generated/mobile-theme1/memorial-hall-japanese.webp") !important;
-  }
-  .sacrifice.theme_1.memorial-theme-korean {
-    background-image: url("./images/generated/mobile-theme1/memorial-hall-korean.webp") !important;
+    background-image: radial-gradient(ellipse at 50% 46%, #292929 0%, #1e1e1e 24%, #101010 48%, #060606 76%, #000 100%) !important;
+    background-color: #000 !important;
   }
   .sacrifice.theme_1 #item_hua_bg {
     background: url("./images/generated/memorial-flower-wall.webp") center top / 100% auto no-repeat !important;
@@ -2311,83 +2327,12 @@
     top: -38px;
   }
 
-  #dui_lian_box {
-    position: absolute;
-    left: 0px;
-    right: 0px;
-    top: 0px;
-    bottom: 0px;
-    color: white;
-    text-align: left;
-    padding: 0px;
-    margin: 0px;
-    display: flex;
-    pointer-events: none;
-  }
-
   .inner {
     flex: 1;
     position: relative;
     padding: 0px;
     margin: 0 auto;
     box-sizing: border-box;
-  }
-
-  .dui_lian {
-    background: #f0eadd;
-    color: #000;
-    height: auto;
-    text-align: center;
-    font-size: 14px;
-    padding: 15px 6px;
-    letter-spacing: 8px;
-    font-weight: 700;
-    -webkit-box-shadow: 4px 6px 9px rgba(1,1,1,.61);
-    box-shadow: 4px 6px 9px rgba(1,1,1,.61);
-    font-family: 仿宋;
-    width: 25px;
-    box-sizing: border-box;
-  }
-
-  // 主题 1/2/3/4/5/6 使用无字卷轴作底图，内容仍由 space.couplets.left/right 动态渲染。
-  .sacrifice.theme_1 #dui_lian_box > .inner,
-  .sacrifice.theme_2 #dui_lian_box > .inner,
-  .sacrifice.theme_3 #dui_lian_box > .inner,
-  .sacrifice.theme_4 #dui_lian_box > .inner,
-  .sacrifice.theme_5 #dui_lian_box > .inner,
-  .sacrifice.theme_6 #dui_lian_box > .inner {
-    padding: 18vh 12px 0 !important;
-  }
-
-  .sacrifice.theme_1 .dui_lian,
-  .sacrifice.theme_2 .dui_lian,
-  .sacrifice.theme_3 .dui_lian,
-  .sacrifice.theme_4 .dui_lian,
-  .sacrifice.theme_5 .dui_lian,
-  .sacrifice.theme_6 .dui_lian {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 64px;
-    height: 42vh;
-    padding: 7vh 19px 8vh;
-    overflow: hidden;
-    box-sizing: border-box;
-    background-color: transparent;
-    background-image: url("./images/generated/memorial-couplet-scroll-blank.webp");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-size: auto 100%;
-    box-shadow: none;
-    color: #17100a;
-    font-family: STKaiti, KaiTi, "Kaiti SC", serif;
-    font-size: 17px;
-    font-weight: 700;
-    line-height: 1;
-    letter-spacing: 4px;
-    text-shadow: 0 1px 1px rgba(255, 255, 255, 0.35);
-    writing-mode: vertical-rl;
-    text-orientation: upright;
   }
 
   .big-fire-box {
@@ -2452,7 +2397,6 @@
     display: none;
   }
 
-  .sacrifice.theme_1 .memorial-altar-table,
   .sacrifice.theme_2 .memorial-altar-table,
   .sacrifice.theme_3 .memorial-altar-table,
   .sacrifice.theme_4 .memorial-altar-table,
@@ -2820,7 +2764,8 @@
         margin: 0 auto;
         .incense-smoke-canvas {
           position: absolute;
-          bottom: calc(100% - 5px);
+          // Particle wisps fade before the canvas edge, so overlap the ember tip slightly.
+          bottom: calc(100% - 11px);
           left: 0;
           width: 42px;
           height: 112px;
@@ -3034,3 +2979,4 @@
     }
   }
 </style>
+<style src="./worship/scene.less" lang="less"></style>
