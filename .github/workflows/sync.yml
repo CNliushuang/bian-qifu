@@ -14,8 +14,13 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      # persist-credentials: false 必须加：checkout 默认把 GITHUB_TOKEN 写进
+      # http.extraheader，其优先级高于 URL 内嵌的 PAT，会导致推送被当成
+      # github-actions[bot] 而不是 MIRROR_TOKEN（403 denied to github-actions[bot]）
       - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
+        with:
+          fetch-depth: 0
+          persist-credentials: false
 
       - name: 推送分支到新仓库
         if: startsWith(github.ref, 'refs/heads/')
