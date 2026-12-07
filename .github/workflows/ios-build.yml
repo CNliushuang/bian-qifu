@@ -44,7 +44,7 @@ jobs:
     env:
       WORKSPACE: ios-app/ios/App/App.xcworkspace
       SCHEME: App
-      BUNDLE_ID: com.yugusoft.bian
+      BUNDLE_ID: com.yugusoft.bian.qifu
       EXPORT_METHOD: ${{ github.event.inputs.export_method || 'app-store' }}
       # secrets 不能用在 if 里，先转成 env 布尔串
       HAS_SIGNING: ${{ secrets.SIGNING_CERTIFICATE_P12 != '' || secrets.SIGNING_PRIVATE_KEY != '' }}
@@ -170,7 +170,7 @@ jobs:
           KEY_PEM: ${{ secrets.SIGNING_PRIVATE_KEY }}
           CER_BASE64: ${{ secrets.SIGNING_CERTIFICATE_CER }}
           PROFILE_BASE64: ${{ secrets.PROVISIONING_PROFILE }}
-          PROFILE_FILE: ios-app/ci/bian-appstore.mobileprovision
+          PROFILE_FILE: ios-app/ci/qifu-appstore.mobileprovision
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -e
@@ -264,7 +264,7 @@ jobs:
           elif [ -n "$PROFILE_BASE64" ]; then
             echo -n "$PROFILE_BASE64" | base64 --decode -o ~/Library/MobileDevice/Provisioning\ Profiles/profile.mobileprovision
           else
-            echo "::error::找不到 App Store 描述文件：把 Portal 下载的 .mobileprovision 放进 ios-app/ci/bian-appstore.mobileprovision，或填 Secret PROVISIONING_PROFILE"
+            echo "::error::找不到 App Store 描述文件：把 Portal 下载的 .mobileprovision 放进 ios-app/ci/qifu-appstore.mobileprovision，或填 Secret PROVISIONING_PROFILE"
             exit 1
           fi
 

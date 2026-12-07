@@ -1,6 +1,6 @@
 {
-  "appId": "com.yugusoft.bian",
-  "appName": "纪念馆",
+  "appId": "com.yugusoft.bian.qifu",
+  "appName": "启福",
   "webDir": "www",
   "loggingBehavior": "debug",
   "plugins": {},
