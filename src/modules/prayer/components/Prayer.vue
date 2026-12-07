@@ -5,9 +5,22 @@
         <button class="round-control" type="button" :aria-label="$t('返回列表')" @click="leavePrayer">
           <van-icon name="arrow-left" aria-hidden="true" />
         </button>
-        <button class="round-control" type="button" :aria-label="$t('选择祈福对象')" @click="openPicker">
-          <van-icon name="ellipsis" aria-hidden="true" />
-        </button>
+        <div class="prayer-topbar-actions">
+          <button class="round-control" type="button" :aria-label="$t('选择祈福对象')" @click="openPicker">
+            <van-icon name="ellipsis" aria-hidden="true" />
+          </button>
+          <button
+            class="round-control sound-control"
+            :class="{ muted: !offeringSoundEnabled }"
+            type="button"
+            :aria-label="$t(offeringSoundEnabled ? '关闭上贡音效' : '开启上贡音效')"
+            :aria-pressed="offeringSoundEnabled"
+            @click="toggleOfferingSound"
+          >
+            <van-icon name="volume-o" aria-hidden="true" />
+            <span class="sound-slash" aria-hidden="true"></span>
+          </button>
+        </div>
       </header>
 
       <!-- 顶部牌匾：先辈牌位（文字已在牌位本体上）不显示；其他对象显示名字 -->
@@ -79,9 +92,10 @@
             v-for="item in offeringItems"
             :key="item.id"
             class="offering"
-            :class="item.className"
+            :class="[item.className, { 'offering-arrival': offeringAnimationIds.indexOf(item.id) !== -1 }]"
             :src="item.image"
             :alt="$t(item.label)"
+            @animationend="clearOfferingAnimation(item.id)"
           />
         </div>
       </div>
@@ -131,6 +145,10 @@
         </button>
         <button type="button" :aria-label="$t('更多') + '：' + $t('个人信息')" @click="openProfile">{{ $t('更多') }}</button>
       </nav>
+
+      <div v-show="atmosphereActive" class="atmosphere-layer" aria-hidden="true">
+        <canvas ref="atmosphereCanvas" class="atmosphere-canvas"></canvas>
+      </div>
 
       <!-- 上香拜佛动画（与纪念馆祭拜页一致，3 秒后自动隐藏） -->
       <div v-show="showBaifo" class="baifo-overlay" aria-hidden="true">
@@ -230,7 +248,7 @@
       <div class="subpage-bottom"><button type="button" class="primary-button" :disabled="savingSpace || !canSaveAncestor" @click="saveAncestor">{{ savingSpace ? $t('正在保存…') : $t('保存并进入祈福') }}</button></div>
     </section>
 
-    <van-popup v-model="showActionDialog" position="bottom" round close-on-popstate class="prayer-action-sheet" :aria-label="$t('祈愿留言')">
+    <van-popup v-model="showActionDialog" get-container="body" position="bottom" round close-on-popstate class="prayer-action-sheet" :aria-label="$t('祈愿留言')">
       <div class="sheet-heading"><h2>{{ actionTitle }}</h2><button type="button" :aria-label="$t('关闭')" @click="showActionDialog = false"><van-icon name="cross" aria-hidden="true" /></button></div>
       <div v-if="selectedAction === 'FLOWER'" class="flower-picker">
         <div class="flower-picker-heading">
@@ -289,11 +307,22 @@
       <div class="sheet-actions"><button type="button" class="secondary-button" @click="showActionDialog = false">{{ $t('取消') }}</button><button type="button" class="primary-button" :disabled="savingAction" @click="saveAction">{{ savingAction ? $t('正在保存…') : $t('确定') }}</button></div>
     </van-popup>
 
-    <van-popup v-model="showHistory" position="bottom" round close-on-popstate class="prayer-history-sheet" :aria-label="$t('祈福记录')">
+    <van-popup v-model="showHistory" get-container="body" position="bottom" round close-on-popstate class="prayer-history-sheet" :aria-label="$t('祈福记录')">
       <div class="sheet-heading"><h2>{{ $t('祈福记录') }}</h2><button type="button" :aria-label="$t('关闭')" @click="showHistory = false"><van-icon name="cross" aria-hidden="true" /></button></div>
       <div v-if="actionRecords.length" class="history-list"><div v-for="record in actionRecords" :key="record.id" class="history-row"><strong>{{ $t(actionLabel(record.actionType)) }}</strong><span>{{ formatTime(record.createDate) }}</span><p v-if="record.content">{{ record.content }}</p></div></div>
       <div v-else class="history-empty">{{ $t('还没有祈福记录') }}</div>
     </van-popup>
+
+    <van-dialog
+      v-model="showDisclaimer"
+      :show-cancel-button="false"
+      :close-on-click-overlay="false"
+      :confirm-button-text="$t('确定')"
+      class="prayer-disclaimer-dialog"
+      @confirm="confirmDisclaimer"
+    >
+      <p class="disclaimer-text">{{ $t('祈福免责声明') }}</p>
+    </van-dialog>
   </main>
 </template>
 
@@ -305,7 +334,9 @@ import { categories, objects, flowerOptions, foodOfferingCategories, foodOfferin
 // 复用纪念馆祭拜页的上香/点烛动画：拜佛 GIF + 三路 canvas 烟雾 + PIXI 烛火
 import IncenseSmoke from '@/modules/space/components/sacrifice/incenseSmoke'
 import flameLayer from '@/modules/space/components/sacrifice/flameLayer'
+import AtmospherePlayer from '../atmosphere'
 const baifoGif = require('@/modules/space/components/sacrifice/images/baifo.gif')
+const disclaimerStorageKey = 'bian-prayer-disclaimer-confirmed'
 
 const ACTIONS = [
   { id: 'INCENSE', label: '上香' },
@@ -351,6 +382,7 @@ export default {
       inscription: '',
       showActionDialog: false,
       showHistory: false,
+      showDisclaimer: false,
       wishContent: '',
       visibility: 'PRIVATE',   // 固定私语，不展示留言/私语选择
       selectedAction: 'INCENSE',
@@ -359,6 +391,9 @@ export default {
       selectedOfferingId: 'shoutao',
       selectedOfferingByCategory: { PASTRY: 'shoutao', DISH: 'luohan-zhai' },
       actionRecords: [],
+      offeringAnimationIds: [],
+      offeringSoundEnabled: true,
+      atmosphereActive: false,
       savingSpace: false,
       savingAction: false,
       loadingSpaces: false,
@@ -489,15 +524,39 @@ export default {
   watch: {
     '$route.params.id' (id) {
       if (id && id !== 'preview' && !this.preview) this.loadRouteSpace(id)
+    },
+    mode (next) {
+      if (next === 'scene') {
+        this.syncEffects()
+      } else {
+        this.destroyFlames()
+        this.destroyIncenseSmoke()
+        this.destroyAtmosphere()
+      }
     }
   },
   created () {
+    this._offeringAnimationTimers = Object.create(null)
+    try {
+      if (typeof window !== 'undefined') {
+        this.offeringSoundEnabled = window.localStorage.getItem('bian-prayer-offering-sound') !== 'off'
+        this.showDisclaimer = window.localStorage.getItem(disclaimerStorageKey) !== '1'
+      }
+    } catch (error) {
+      this.showDisclaimer = true
+    }
     this.initialize()
   },
   beforeDestroy () {
     clearTimeout(this._baifoTimer)
+    Object.keys(this._offeringAnimationTimers || {}).forEach(id => clearTimeout(this._offeringAnimationTimers[id]))
+    this.destroyAtmosphere()
     this.destroyIncenseSmoke()
     this.destroyFlames()
+    if (this._offeringAudioContext && this._offeringAudioContext.close) {
+      this._offeringAudioContext.close().catch(() => {})
+      this._offeringAudioContext = null
+    }
   },
   methods: {
     async initialize () {
@@ -516,10 +575,11 @@ export default {
       // 从首页「创建祈福」进来带 ?picker=1：先切到 picker 页再加载数据，
       // 避免异步期间先渲染一帧祈福场景（中间页面）
       const openPicker = !!(this.$route.query && this.$route.query.picker === '1')
-      if (openPicker){
+      this._pendingPicker = openPicker
+      if (openPicker) {
         this.pickerFromList = true
         this.activeCategory = 'BUDDHIST'
-        this.mode = 'picker'
+        if (!this.showDisclaimer) this.mode = 'picker'
       }
       this.loadingSpaces = true
       try {
@@ -527,6 +587,9 @@ export default {
         const selectedId = localStorage.getItem(this.storageKey)
         this.currentSpace = this.spaces.find(item => String(item.id) === String(selectedId)) || null
         if (this.currentSpace) await this.loadSpaceState(this.currentSpace.id)
+        // 列表没有祭拜对象时，确认免责后直接进入新建/选择页
+        if (!this.currentSpace && !this.spaces.length) this._pendingPicker = true
+        if (this._pendingPicker && !this.showDisclaimer) this.mode = 'picker'
       } catch (error) {
         this.$toast(this.$t('祈福对象加载失败，请稍后重试'))
       } finally {
@@ -680,6 +743,15 @@ export default {
       this.enterSpace(space)
     },
     enterSpace (space) {
+      const switched = !this.currentSpace || String(this.currentSpace.id) !== String(space.id) || this.currentSpace.catalogId !== space.catalogId
+      if (switched) {
+        this.actionRecords = []
+        this.incenseLit = false
+        this.showIncense = false
+        this.destroyFlames()
+        this.destroyIncenseSmoke()
+        this.destroyAtmosphere()
+      }
       this.currentSpace = space
       this.mode = 'scene'
       // 已进入场景：后续点「更换对象」应走更新当前空间，不再当「从首页创建」处理
@@ -734,6 +806,7 @@ export default {
         return
       }
       this.selectedAction = action
+      if ((action === 'FLOWER' || action === 'FRUIT') && this.offeringSoundEnabled) this.prepareOfferingAudio()
       if (action === 'FLOWER' && !this.flowerOptions.some(item => item.id === this.selectedFlowerId)) {
         this.selectedFlowerId = this.flowerOptions[0].id
       }
@@ -761,6 +834,11 @@ export default {
           : await PrayerApi.createAction(this.currentSpace.id, payload)
         const record = Object.assign({}, responseRecord, payload)
         this.actionRecords.unshift(record)
+        if (this.selectedAction === 'FLOWER' || this.selectedAction === 'FRUIT') {
+          this.animateNewOffering(record)
+          this.playOfferingChime()
+        }
+        if (this.selectedAction === 'FLOWER') this.playAtmosphere()
         if (this.selectedAction === 'INCENSE') { this.incenseLit = true; this.playBaifo() }
         if (this.selectedAction === 'CANDLE') this.$nextTick(this.syncFlames)
         if (this.preview) localStorage.setItem(this.previewRecordsKey(this.currentSpace.id), JSON.stringify(this.actionRecords))
@@ -783,6 +861,106 @@ export default {
     selectFoodOffering (item) {
       this.selectedOfferingId = item.id
       this.selectedOfferingByCategory[item.category] = item.id
+    },
+    toggleOfferingSound () {
+      this.offeringSoundEnabled = !this.offeringSoundEnabled
+      try {
+        window.localStorage.setItem('bian-prayer-offering-sound', this.offeringSoundEnabled ? 'on' : 'off')
+      } catch (error) {}
+      if (this.offeringSoundEnabled) this.prepareOfferingAudio()
+    },
+    prefersReducedMotion () {
+      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    },
+    playAtmosphere () {
+      if (this.prefersReducedMotion()) return
+      const subject = this.currentSpace || this.currentObject
+      this.atmosphereActive = true
+      this.$nextTick(() => {
+        const canvas = this.$refs.atmosphereCanvas
+        if (!canvas) return
+        if (!this._atmosphere || this._atmosphere.canvas !== canvas) {
+          if (this._atmosphere) this._atmosphere.destroy()
+          this._atmosphere = new AtmospherePlayer(canvas)
+        }
+        this._atmosphere.play({
+          subject,
+          onDone: () => {
+            this.atmosphereActive = false
+          }
+        })
+      })
+    },
+    destroyAtmosphere () {
+      if (this._atmosphere) {
+        this._atmosphere.destroy()
+        this._atmosphere = null
+      }
+      this.atmosphereActive = false
+    },
+    animateNewOffering (record) {
+      const itemId = (record.actionType === 'FLOWER' ? 'flower-' : 'food-') + record.id
+      const reduceMotion = this.prefersReducedMotion()
+      if (!reduceMotion) {
+        this.offeringAnimationIds.push(itemId)
+        this._offeringAnimationTimers[itemId] = setTimeout(() => this.clearOfferingAnimation(itemId), 900)
+      }
+      this.$nextTick(() => {
+        const stage = this.$el.querySelector('.offerings-stage')
+        if (!stage) return
+        const target = stage.querySelector(reduceMotion ? '.offering' : '.offering-arrival')
+        if (target) stage.scrollLeft = Math.max(0, target.offsetLeft - 8)
+      })
+    },
+    clearOfferingAnimation (itemId) {
+      if (this._offeringAnimationTimers && this._offeringAnimationTimers[itemId]) {
+        clearTimeout(this._offeringAnimationTimers[itemId])
+        delete this._offeringAnimationTimers[itemId]
+      }
+      this.offeringAnimationIds = this.offeringAnimationIds.filter(id => id !== itemId)
+    },
+    prepareOfferingAudio () {
+      if (!this.offeringSoundEnabled || typeof window === 'undefined') return
+      const AudioContext = window.AudioContext || window.webkitAudioContext
+      if (!AudioContext) return
+      try {
+        if (!this._offeringAudioContext) this._offeringAudioContext = new AudioContext()
+        if (this._offeringAudioContext.state === 'suspended') {
+          this._offeringAudioContext.resume().catch(() => {})
+        }
+      } catch (error) {
+        this._offeringAudioContext = null
+      }
+    },
+    playOfferingChime () {
+      if (!this.offeringSoundEnabled || document.hidden) return
+      this.prepareOfferingAudio()
+      const context = this._offeringAudioContext
+      if (!context || context.state === 'closed') return
+      const play = () => {
+        if (context.state && context.state !== 'running') return
+        const now = context.currentTime
+        ;[
+          { frequency: 659.25, delay: 0, duration: 0.46, volume: 0.06 },
+          { frequency: 987.77, delay: 0.07, duration: 0.56, volume: 0.03 }
+        ].forEach(tone => {
+          const oscillator = context.createOscillator()
+          const gain = context.createGain()
+          const start = now + tone.delay
+          oscillator.type = 'sine'
+          oscillator.frequency.setValueAtTime(tone.frequency, start)
+          gain.gain.setValueAtTime(0.0001, start)
+          gain.gain.exponentialRampToValueAtTime(tone.volume, start + 0.025)
+          gain.gain.exponentialRampToValueAtTime(0.0001, start + tone.duration)
+          oscillator.connect(gain)
+          gain.connect(context.destination)
+          oscillator.start(start)
+          oscillator.stop(start + tone.duration + 0.02)
+          oscillator.onended = () => { oscillator.disconnect(); gain.disconnect() }
+        })
+      }
+      if (context.state === 'suspended') context.resume().then(play).catch(() => {})
+      else play()
     },
     tabletImage (space) {
       return tablets[space.plaqueStyleId] || tablets.rosewood
@@ -808,6 +986,15 @@ export default {
       this.incenseLit = this.actionRecords.some(record => record.actionType === 'INCENSE')
       this.showIncense = this.incenseLit
       this.syncEffects()
+    },
+    confirmDisclaimer () {
+      try { window.localStorage.setItem(disclaimerStorageKey, '1') } catch (error) {}
+      this.showDisclaimer = false
+      if (this._pendingPicker) {
+        this._pendingPicker = false
+        this.activeCategory = 'BUDDHIST'
+        this.mode = 'picker'
+      }
     },
     handlePrayerError (error, fallbackKey) {
       this.$toast(this.$t(fallbackKey))
@@ -856,7 +1043,11 @@ export default {
 
 .prayer-scene { position: absolute; inset: 0; overflow: hidden; }
 .prayer-topbar { position: absolute; z-index: 3; top: ~"max(8px, env(safe-area-inset-top))"; left: 12px; right: 12px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
+.prayer-topbar-actions { display: flex; align-items: center; gap: 8px; }
 .round-control, .tool-button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #825621; color: #fff8e9; font-size: 20px; }
+.sound-control { position: relative; }
+.sound-slash { position: absolute; top: 21px; left: 12px; width: 21px; height: 2px; border-radius: 1px; background: #fff8e9; opacity: 0; transform: rotate(-45deg); transition: opacity .16s ease; }
+.sound-control.muted .sound-slash { opacity: 1; }
 .prayer-plaque { position: absolute; top: ~"max(8px, env(safe-area-inset-top) + 6px)"; left: 16%; right: 16%; height: 44px; display: flex; align-items: center; justify-content: center; border: 0; background: transparent; box-shadow: none; color: #d8a54d; font-family: STKaiti, KaiTi, serif; font-size: 18px; letter-spacing: 4px; cursor: pointer; }
 .prayer-plaque:active { opacity: .8; }
 .prayer-hero { position: absolute; top: 12%; bottom: 40%; left: 12%; right: 12%; display: flex; align-items: center; justify-content: center; }
@@ -873,13 +1064,21 @@ export default {
 .tablet-columns { display: flex; flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 10px; }
 .tablet-line { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 5px; color: #f6db95; font-family: STKaiti, KaiTi, serif; font-size: clamp(15px, 4.2vw, 22px); text-align: center; text-shadow: 0 1px 4px #571800; }
 .tablet-shared { letter-spacing: 5px; }
-.offerings-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
+.offerings-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
 .offerings-stage:focus-visible { outline: 2px solid #efd093; outline-offset: 2px; }
 .offerings-stage::-webkit-scrollbar { height: 2px; }
 .offerings-stage::-webkit-scrollbar-track { background: transparent; }
 .offerings-stage::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(193, 144, 81, .55); }
 .offerings-row { display: flex; align-items: flex-end; justify-content: center; gap: 5px; width: max-content; min-width: 100%; height: 100%; box-sizing: border-box; padding: 0 4px; }
 .offering { display: block; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(183, 121, 46, .2)); }
+.offering-arrival { transform-origin: center bottom; animation: offering-arrival .62s cubic-bezier(.2, .78, .25, 1) both; }
+@keyframes offering-arrival {
+  0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(.88); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.025); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+.atmosphere-layer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+.atmosphere-canvas { display: block; width: 100%; height: 100%; }
 .flower-offering, .fruit-offering, .food-offering { flex: 0 0 auto; width: ~"min(16vw, 76px)"; height: 100%; scroll-snap-align: start; }
 .ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 16vw; max-height: 80px; min-height: 62px; display: flex; align-items: flex-end; justify-content: center; gap: ~"min(5vw, 22px)"; }
 .ritual-stage::before { content: ''; position: absolute; left: -4%; right: -4%; bottom: -4px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(139, 88, 39, .5) 12%, rgba(207, 148, 76, .68) 50%, rgba(139, 88, 39, .5) 88%, transparent); box-shadow: 0 4px 12px rgba(0, 0, 0, .6); pointer-events: none; }
@@ -899,8 +1098,11 @@ export default {
 @keyframes prayer-halo-glint { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .prayer-halo circle, .prayer-halo-rays { animation: none !important; }
+  .offerings-stage { scroll-behavior: auto; }
+  .offering-arrival { animation: none !important; }
+  .atmosphere-layer { display: none !important; }
 }
-.prayer-tools { position: absolute; z-index: 2; right: 10px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; display: flex; flex-direction: column; gap: 10px; }
+.prayer-tools { position: absolute; z-index: 3; right: 10px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; display: flex; flex-direction: column; gap: 10px; }
 .tool-button { width: 44px; height: 44px; border: 0; }
 .offering-actions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: ~"max(8px, env(safe-area-inset-bottom))"; display: grid; grid-template-columns: ~"repeat(5, minmax(0, 1fr))"; gap: 4px; }
 .offering-actions button { min-width: 0; min-height: 54px; padding: 0 4px; border: 0; background: #c98934; color: #fff; font-size: 16px; font-weight: 600; }
@@ -950,7 +1152,7 @@ export default {
 .plaque-styles button.selected { border-color: #d3a04f; box-shadow: 0 0 0 1px rgba(211, 160, 79, .2); color: #f0cd84; }
 .plaque-styles img { width: 48px; height: 70px; object-fit: contain; }
 
-.prayer-action-sheet, .prayer-history-sheet { width: 100%; max-height: 82vh; padding: 8px 18px; padding-bottom: ~"max(16px, env(safe-area-inset-bottom))"; box-sizing: border-box; overflow: auto; background: #17120d; color: #f1e3cc; }
+.prayer-action-sheet, .prayer-history-sheet { width: 100%; max-height: 82vh; padding: 8px 18px; padding-bottom: ~"max(16px, env(safe-area-inset-bottom))"; box-sizing: border-box; overflow: auto; background: #17120d; color: #f1e3cc; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; button { font: inherit; cursor: pointer; } }
 .sheet-heading { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
 .sheet-heading h2 { margin: 0; font-size: 18px; font-weight: 600; }
 .sheet-heading button { width: 44px; height: 44px; border: 0; background: transparent; color: #d6c3a3; font-size: 18px; }
@@ -1007,4 +1209,6 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .prayer-halo circle, .prayer-halo-rays { animation: none !important; }
 }
+.prayer-disclaimer-dialog .van-dialog__header { padding-top: 20px; }
+.disclaimer-text { margin: 0; padding: 24px 20px 20px; color: #3f2d1b; font-size: 14px; line-height: 1.7; text-align: center; }
 </style>

@@ -974,6 +974,8 @@
   "祈福对象加载失败，请稍后重试": "Could not load prayer subjects. Please try again.",
   "请先选择祈福对象": "Choose a prayer subject first",
   "祈愿内容最多300字": "Prayer notes can be up to 300 characters",
+  "开启上贡音效": "공양 효과음 켜기",
+  "关闭上贡音效": "공양 효과음 끄기",
   "释迦牟尼佛": "Shakyamuni Buddha",
   "拜本师释迦牟尼佛，愿心性安定、智慧清明、诸事顺遂。": "May reverence for Shakyamuni bring a calm heart, clear wisdom, and peace in daily life.",
   "文殊菩萨": "Manjushri",
@@ -1028,5 +1030,6 @@
   "素春卷": "야채 춘권",
   "清炒西兰花": "볶은 브로콜리",
   "香": "향",
-  "蜡烛": "촛불"
+  "蜡烛": "촛불",
+  "祈福免责声明": "본 앱은 온라인 기원, 소원, 제사 및 정신적 위안 서비스를 제공합니다. 내용은 문화 체험과 감정적 기념을 위한 것으로, 현실적인 결과를 보장하지 않습니다."
 }

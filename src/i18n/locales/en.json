@@ -974,6 +974,8 @@
   "祈福对象加载失败，请稍后重试": "Could not load prayer subjects. Please try again.",
   "请先选择祈福对象": "Choose a prayer subject first",
   "祈愿内容最多300字": "Prayer notes can be up to 300 characters",
+  "开启上贡音效": "Turn on offering sound",
+  "关闭上贡音效": "Turn off offering sound",
   "释迦牟尼佛": "Shakyamuni Buddha",
   "拜本师释迦牟尼佛，愿心性安定、智慧清明、诸事顺遂。": "May reverence for Shakyamuni bring a calm heart, clear wisdom, and peace in daily life.",
   "文殊菩萨": "Manjushri",
@@ -1028,5 +1030,6 @@
   "素春卷": "Vegetarian spring rolls",
   "清炒西兰花": "Stir-fried broccoli",
   "香": "Incense",
-  "蜡烛": "Candle"
+  "蜡烛": "Candle",
+  "祈福免责声明": "This app provides online prayer, wishing, memorial worship and spiritual companionship services. The content is for cultural experience and emotional remembrance only and does not promise any real-world outcome."
 }
