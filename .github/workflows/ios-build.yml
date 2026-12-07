@@ -5,14 +5,15 @@ name: iOS Build
 # 配了签名 Secrets 才产出可安装的 IPA（ad-hoc / development / app-store）。
 on:
   push:
-    branches: [feature/ios-capacitor, main]
+    branches: [main]
     # 打标签 = 发版并上传 TestFlight；分支 push 只做编译校验，不上传，
     # 免得每次提交都往 TestFlight 刷一个构建号。
     # GitHub 官方文档明确写了「Path filters are not evaluated for pushes of tags」，
     # 所以下面的 paths 不会把标签推送过滤掉，两者可以共存。
+    # 本分支镜像到独立仓库 CNliushuang/bian-qifu（心香祈愿），发版标签用 qifu-v 前缀，
+    # 与彼岸思念主仓库的 v* / ios-v* 完全错开，两个 App 的发版互不干扰。
     tags:
-      - 'v*'        # v1.0.0、v1.2.3-beta
-      - 'ios-v*'    # 只想打 iOS 包时用，如 ios-v1.0.0
+      - 'qifu-v*'   # qifu-v1.0.0 → 版本号 1.0.0（解析逻辑见下方「解析版本号」步骤）
     # Web 构建的输入远不止 src：漏了这些就会出现「改了却不重新打包」
     paths:
       - 'ios-app/**'
@@ -314,10 +315,11 @@ jobs:
         run: |
           set -e
           TAG=${GITHUB_REF#refs/tags/}
-          VER=${TAG#v}
+          VER=${TAG#qifu-v}
+          VER=${VER#v}
           VER=${VER#ios-v}
           if ! echo "$VER" | grep -Eq '^[0-9]+(\.[0-9]+)*$'; then
-            echo "::error::标签「$TAG」解析出的版本号「$VER」不合法，请用 v1.2.3 这样的格式"
+            echo "::error::标签「$TAG」解析出的版本号「$VER」不合法，请用 qifu-v1.2.3 这样的格式"
             exit 1
           fi
           echo "MARKETING_VERSION=$VER" >> "$GITHUB_ENV"
