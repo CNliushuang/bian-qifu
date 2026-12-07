@@ -1,0 +1,28 @@
+name: Sync to bian-qifu repo
+
+# qifu 分支作为新 App（启福）的开发分支，代码镜像到独立仓库 CNliushuang/bian-qifu
+# 由那边仓库的 iOS Build workflow 完成打包 / 上传 TestFlight。
+# 注意：必须用 PAT（Secret MIRROR_TOKEN）推送，GITHUB_TOKEN 的推送不会触发对方仓库的 Actions。
+
+on:
+  push:
+    branches: [qifu]
+    tags:
+      - 'qifu-v*'   # 新 App 的发版标签（如 qifu-v1.0.0），同步过去触发上传 TestFlight
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+
+      - name: 推送分支到新仓库
+        if: startsWith(github.ref, 'refs/heads/')
+        run: |
+          git push --force "https://x-access-token:${{ secrets.MIRROR_TOKEN }}@github.com/CNliushuang/bian-qifu.git" HEAD:main
+
+      - name: 推送标签到新仓库
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          git push --force "https://x-access-token:${{ secrets.MIRROR_TOKEN }}@github.com/CNliushuang/bian-qifu.git" "${GITHUB_REF#refs/tags/}"
