@@ -21,7 +21,8 @@ on:
 
 jobs:
   generate:
-    runs-on: macos-14
+    # macos-14 镜像 2026-11-02 起彻底下线（同 ios-build.yml 的说明），改用 macos-15
+    runs-on: macos-15
     steps:
       - name: 生成私钥与 CSR
         env:

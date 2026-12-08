@@ -14,7 +14,7 @@
 		<string>ko</string>
 	</array>
 	<key>CFBundleDisplayName</key>
-        <string>彼岸思念</string>
+        <string>心香祈愿</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
