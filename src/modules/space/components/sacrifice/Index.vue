@@ -2685,7 +2685,7 @@
   }
 
   .item-la-zu {
-    background-image: url("./images/generated/memorial-candle-unlit.webp") !important;
+    background-image: url("./images/generated/memorial-candle-tall-unlit.webp") !important;
     background-position: center !important;
     background-repeat: no-repeat !important;
     background-size: 100% 100% !important;

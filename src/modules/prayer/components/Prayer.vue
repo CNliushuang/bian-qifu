@@ -1,26 +1,23 @@
 <template>
   <main class="prayer-app">
     <section v-if="mode === 'scene'" class="prayer-scene">
+      <div v-if="danmakuItems.length" class="danmaku-stage" aria-hidden="true">
+        <div
+          v-for="(item, index) in danmakuItems"
+          :key="item.id"
+          class="danmaku-item"
+          :style="{
+            top: (index % 3) * 26 + 'px',
+            animationDelay: -((index * 3) % 14) + 's',
+            animationDuration: (13 + (index % 5) * 2) + 's'
+          }"
+        >{{ item.content }}</div>
+      </div>
+
       <header class="prayer-topbar">
         <button class="round-control" type="button" :aria-label="$t('返回列表')" @click="leavePrayer">
           <van-icon name="arrow-left" aria-hidden="true" />
         </button>
-        <div class="prayer-topbar-actions">
-          <button class="round-control" type="button" :aria-label="$t('选择祈福对象')" @click="openPicker">
-            <van-icon name="ellipsis" aria-hidden="true" />
-          </button>
-          <button
-            class="round-control sound-control"
-            :class="{ muted: !offeringSoundEnabled }"
-            type="button"
-            :aria-label="$t(offeringSoundEnabled ? '关闭上贡音效' : '开启上贡音效')"
-            :aria-pressed="offeringSoundEnabled"
-            @click="toggleOfferingSound"
-          >
-            <van-icon name="volume-o" aria-hidden="true" />
-            <span class="sound-slash" aria-hidden="true"></span>
-          </button>
-        </div>
       </header>
 
       <!-- 顶部牌匾：先辈牌位（文字已在牌位本体上）不显示；其他对象显示名字 -->
@@ -135,8 +132,18 @@
 
       <aside class="prayer-tools" :aria-label="$t('祈福工具')">
         <button type="button" class="tool-button" :aria-label="$t('更换祈福对象')" @click="openPicker"><van-icon name="apps-o" aria-hidden="true" /></button>
-        <button type="button" class="tool-button" :aria-label="$t('祈愿留言')" @click="openAction('INCENSE')"><van-icon name="edit" aria-hidden="true" /></button>
         <button type="button" class="tool-button" :aria-label="$t('祈福记录')" @click="showHistory = true"><van-icon name="todo-list-o" aria-hidden="true" /></button>
+        <button
+          type="button"
+          class="tool-button sound-control"
+          :class="{ muted: !offeringSoundEnabled }"
+          :aria-label="$t(offeringSoundEnabled ? '关闭上贡音效' : '开启上贡音效')"
+          :aria-pressed="offeringSoundEnabled"
+          @click="toggleOfferingSound"
+        >
+          <van-icon name="volume-o" aria-hidden="true" />
+          <span class="sound-slash" aria-hidden="true"></span>
+        </button>
       </aside>
 
       <nav class="offering-actions" :aria-label="$t('祈福操作')">
@@ -516,6 +523,12 @@ export default {
     },
     hasRitual () {
       return ['INCENSE', 'CANDLE'].some(action => this.offered[action])
+    },
+    danmakuItems () {
+      return this.actionRecords
+        .filter(record => record.content && String(record.content).trim())
+        .slice(-30)
+        .map(record => ({ id: record.id, content: String(record.content).trim() }))
     },
     storageKey () {
       return 'bian-prayer-current-space-' + (this.preview ? 'preview' : (this.user && this.user.id) || 'guest')
@@ -1043,7 +1056,6 @@ export default {
 
 .prayer-scene { position: absolute; inset: 0; overflow: hidden; }
 .prayer-topbar { position: absolute; z-index: 3; top: ~"max(8px, env(safe-area-inset-top))"; left: 12px; right: 12px; height: 48px; display: flex; align-items: center; justify-content: space-between; }
-.prayer-topbar-actions { display: flex; align-items: center; gap: 8px; }
 .round-control, .tool-button { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #825621; color: #fff8e9; font-size: 20px; }
 .sound-control { position: relative; }
 .sound-slash { position: absolute; top: 21px; left: 12px; width: 21px; height: 2px; border-radius: 1px; background: #fff8e9; opacity: 0; transform: rotate(-45deg); transition: opacity .16s ease; }
@@ -1093,6 +1105,9 @@ export default {
 .incense-smoke-2 { left: 9.1px; }
 .baifo-overlay { position: absolute; z-index: 11; left: 0; right: 0; bottom: 0; height: 360px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .baifo-overlay img { width: 250px; height: 366px; }
+.danmaku-stage { position: absolute; z-index: 0; left: 8px; right: 8px; top: 54%; height: 88px; overflow: hidden; pointer-events: none; }
+.danmaku-item { position: absolute; left: 100%; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 12px; border: 1px solid rgba(222, 164, 84, .3); border-radius: 14px; background: rgba(32, 20, 10, .6); color: #f4e2c6; font-size: 12px; line-height: 18px; text-shadow: 0 1px 3px #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); animation-name: danmaku-float; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
+@keyframes danmaku-float { from { transform: translateX(0); } to { transform: translateX(~"calc(-100vw - 100%)"); } }
 @keyframes prayer-halo-pulse { 0%, 100% { opacity: .72; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
 @keyframes prayer-halo-rotate { to { transform: rotate(360deg); } }
 @keyframes prayer-halo-glint { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
@@ -1101,11 +1116,12 @@ export default {
   .offerings-stage { scroll-behavior: auto; }
   .offering-arrival { animation: none !important; }
   .atmosphere-layer { display: none !important; }
+  .danmaku-stage { display: none !important; }
 }
 .prayer-tools { position: absolute; z-index: 3; right: 10px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; display: flex; flex-direction: column; gap: 10px; }
 .tool-button { width: 44px; height: 44px; border: 0; }
 .offering-actions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: ~"max(8px, env(safe-area-inset-bottom))"; display: grid; grid-template-columns: ~"repeat(5, minmax(0, 1fr))"; gap: 4px; }
-.offering-actions button { min-width: 0; min-height: 54px; padding: 0 4px; border: 0; background: #c98934; color: #fff; font-size: 16px; font-weight: 600; }
+.offering-actions button { min-width: 0; min-height: 46px; padding: 0 4px; border: 0; background: #c98934; color: #fff; font-size: 16px; font-weight: 600; }
 .offering-actions button:disabled { opacity: .48; cursor: default; }
 
 .prayer-subpage { position: absolute; inset: 0; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); background: radial-gradient(ellipse at 50% 0%, rgba(103, 73, 43, .22), transparent 47%), #090807; }

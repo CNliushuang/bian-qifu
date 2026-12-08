@@ -29,7 +29,7 @@ export const offerings = {
   burner: require('@/modules/space/components/sacrifice/images/generated/memorial-incense-burner.webp'),
   lamp: require('@/modules/space/components/sacrifice/worship/assets/offerings/lotus-lamp.webp'),
   incense: require('@/modules/space/components/sacrifice/images/item_xiang.png'),
-  candle: require('@/modules/space/components/sacrifice/images/generated/memorial-candle-unlit.webp')
+  candle: require('@/modules/space/components/sacrifice/images/generated/memorial-candle-tall-unlit.webp')
 }
 
 export const flowerOptions = [
