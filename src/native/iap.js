@@ -11,6 +11,12 @@ export const IAP_PRODUCTS = {
   VIP_YEARLY: 'com.yugusoft.bian.yearly'   // 会员 按年（自动续期订阅）
 }
 
+// 祈福点数：消耗型内购（非订阅）
+export const QIFU_POINT_PRODUCTS = {
+  POINT_100: 'com.yugusoft.bian.qifu.point_100'
+}
+
+const CONSUMABLE_PRODUCT_IDS = Object.keys(QIFU_POINT_PRODUCTS).map(k => QIFU_POINT_PRODUCTS[k])
 const ALL_PRODUCTS = Object.keys(IAP_PRODUCTS).map(k => IAP_PRODUCTS[k])
 
 /**
@@ -26,6 +32,7 @@ const ALL_PRODUCTS = Object.keys(IAP_PRODUCTS).map(k => IAP_PRODUCTS[k])
 
 let initPromise = null
 let hooksBound = false
+let registeredProductIds = []
 /** productId -> {resolve, reject}：正在等待 StoreKit 回调的购买请求 */
 const waiting = new Map()
 /** 「恢复购买」时等待 approved 回调的那个请求 */
@@ -53,7 +60,7 @@ function constants() {
   if (!C) return {}
   return {
     Platform: C.Platform || { APPLE_APPSTORE: 'ios-appstore' },
-    ProductType: C.ProductType || { PAID_SUBSCRIPTION: 'paid subscription' },
+    ProductType: C.ProductType || { PAID_SUBSCRIPTION: 'paid subscription', CONSUMABLE: 'consumable' },
     ErrorCode: C.ErrorCode || {},
     LogLevel: C.LogLevel || {}
   }
@@ -181,6 +188,20 @@ function withTimeout(promise, ms, message) {
   ])
 }
 
+function registerProducts(store, products) {
+  const ids = (products || ALL_PRODUCTS).filter(id => registeredProductIds.indexOf(id) < 0)
+  if (!ids.length) return
+  const { Platform, ProductType } = constants()
+  store.register(ids.map(id => ({
+    id,
+    type: CONSUMABLE_PRODUCT_IDS.indexOf(id) > -1
+      ? (ProductType.CONSUMABLE || 'consumable')
+      : ProductType.PAID_SUBSCRIPTION,
+    platform: Platform.APPLE_APPSTORE
+  })))
+  ids.forEach(id => registeredProductIds.push(id))
+}
+
 /** 初始化插件并加载商品（重复调用安全） */
 function ensureInit(products) {
   if (initPromise) return initPromise
@@ -188,15 +209,11 @@ function ensureInit(products) {
     const C = cdv()
     if (!C || !C.store) throw new Error('内购插件未加载，App 内暂不能开通会员')
     const store = C.store
-    const { Platform, ProductType, LogLevel } = constants()
+    const { Platform, LogLevel } = constants()
 
     if (LogLevel.DEBUG !== undefined) store.verbosity = LogLevel.DEBUG
 
-    store.register((products || ALL_PRODUCTS).map(id => ({
-      id,
-      type: ProductType.PAID_SUBSCRIPTION,
-      platform: Platform.APPLE_APPSTORE
-    })))
+    registerProducts(store, products || ALL_PRODUCTS)
     bindHooks()
 
     // autoFinish=false：交易要等后端校验通过再结束，避免扣款后没发货
@@ -230,6 +247,13 @@ function ensureInit(products) {
   return initPromise
 }
 
+/** 拿到 store，并补注册本次需要的商品（兼容订阅页先初始化的情况） */
+async function getStore(products) {
+  const store = await ensureInit(products)
+  if (products && products.length) registerProducts(store, products)
+  return store
+}
+
 /**
  * 拉起购买
  * @param {string} productId App Store 商品 ID
@@ -241,7 +265,7 @@ export function order(productId) {
       reject(new Error('内购只能在 App 内使用'))
       return
     }
-    ensureInit([productId]).then(store => {
+    getStore([productId]).then(store => {
       const product = store.get(productId)
       if (!product) {
         reject(new Error('未能从 App Store 获取商品信息，请检查网络后重试'))
@@ -294,7 +318,7 @@ export function getPriceOnly(productId) {
  */
 export function getPrice(productId) {
   if (!isNative()) return Promise.resolve('')
-  return ensureInit([productId]).then(store => {
+  return getStore([productId]).then(store => {
     const product = store.get(productId)
     if (!product) return ''
     const offer = typeof product.getOffer === 'function' ? product.getOffer() : null

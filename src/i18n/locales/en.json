@@ -1031,5 +1031,19 @@
   "清炒西兰花": "Stir-fried broccoli",
   "香": "Incense",
   "蜡烛": "Candle",
-  "祈福免责声明": "This app provides online prayer, wishing, memorial worship and spiritual companionship services. The content is for cultural experience and emotional remembrance only and does not promise any real-world outcome."
+  "祈福免责声明": "This app provides online prayer, wishing, memorial worship and spiritual companionship services. The content is for cultural experience and emotional remembrance only and does not promise any real-world outcome.",
+  "祈福点数": "Prayer Points",
+  "当前点数": "Current points",
+  "购买点数": "Buy points",
+  "点数": "points",
+  "购买": "Buy",
+  "点数用于在 App 内进行上香、点烛、送花和贡品等祈福行为。": "Points are used for incense, candles, flowers, offerings and other prayer actions in the app.",
+  "充值记录": "Recharge history",
+  "点数流水": "Point ledger",
+  "暂无充值记录": "No recharge history",
+  "暂无点数流水": "No point records",
+  "加载失败，请稍后重试": "Failed to load. Please try again later.",
+  "请在 App 内购买": "Please purchase in the app",
+  "点数充值失败": "Point recharge failed",
+  "点数不足，请先购买点数": "Insufficient points. Please buy points first."
 }

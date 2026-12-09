@@ -70,6 +70,9 @@
       <van-cell class="log-cell" v-if="supportPay && supportPoint" :is-link="true" @click.stop="goLogs">
         <span>{{ $t('充值和扣费记录') }}</span>
       </van-cell>
+      <van-cell class="points-cell" :is-link="true" @click.stop="goPoints">
+        <span>{{ $t('祈福点数') }}</span>
+      </van-cell>
       <van-cell class="account-cell" v-if="showOrder" @click="goViewMyOrder" :is-link="true">
         <span>{{ $t('我的订单') }}</span>
       </van-cell>
@@ -174,6 +177,9 @@ export default {
     }),
     goLogs(){
       Link(`/store/logs`)
+    },
+    goPoints(){
+      Link('/points')
     },
     // 隐私政策 / 用户协议：在 App 内打开官网文档页（容器页自带返回按钮）
     goPrivacy(){

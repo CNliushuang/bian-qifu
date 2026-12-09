@@ -7,6 +7,7 @@ import Report from '@/modules/report/router'
 import Mortuary from '@/modules/mortuary/router'
 import User from '@/modules/user/router'
 import Prayer from '@/modules/prayer/router'
+import Points from '@/modules/points/router'
 import store from '@/store';
 
 Vue.use(Router)
@@ -25,7 +26,8 @@ const router = new Router({
     ...Report,
     ...Mortuary,
     ...User,
-    ...Prayer
+    ...Prayer,
+    ...Points
   ]
 })
 

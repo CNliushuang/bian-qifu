@@ -336,6 +336,7 @@
 <script>
 import { mapGetters } from 'vuex'
 import { Link } from '@/config/utils'
+import { isNative } from '@/native/platform'
 import PrayerApi from '../api'
 import { categories, objects, flowerOptions, foodOfferingCategories, foodOfferingOptions, offerings, tablets, objectForSpace } from '../catalog'
 // 复用纪念馆祭拜页的上香/点烛动画：拜佛 GIF + 三路 canvas 烟雾 + PIXI 烛火
@@ -840,6 +841,8 @@ export default {
       this.savingAction = true
       try {
         const payload = { actionType: this.selectedAction, content: this.wishContent, visibility: 'PRIVATE' }
+        // 仅在原生 App 内按点数计费；H5/旧前端不传该字段，后端保持原逻辑
+        if (isNative() && window.CdvPurchase) payload.chargePoints = true
         if (this.selectedAction === 'FLOWER') payload.flowerId = this.selectedFlowerId
         if (this.selectedAction === 'FRUIT') payload.offeringId = this.selectedOfferingId
         const responseRecord = this.preview
@@ -858,6 +861,13 @@ export default {
         this.showActionDialog = false
         this.$toast(this.$t('祈福已记录'))
       } catch (error) {
+        const data = error && error.response && error.response.data
+        const message = String((data && (data.message || data.msg || data.error)) || '')
+        if (message.indexOf('点数不足') > -1) {
+          this.$toast(this.$t('点数不足，请先购买点数'))
+          Link('/points')
+          return
+        }
         this.handlePrayerError(error, '保存失败，请稍后重试')
       } finally {
         this.savingAction = false
