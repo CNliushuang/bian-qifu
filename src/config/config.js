@@ -8,6 +8,9 @@ const config_server = {
   //           VIP 祭品免费，非 VIP 引导开通会员（iOS 走 App Store 内购）
   // iOS 上架必须 false：App 内不得出现第三方支付购买虚拟货币（审核 3.1.1）
   supportPoint:false,
+  // 账号设置页单独展示「云币余额 + 充值 + 祭奠物品列表」。
+  // 与 supportPoint 解耦：不影响馆内商城的会员模式；如需上架前隐藏，改为 false。
+  supportUserCenterMall:true,
   supportFeedback:true,
   supportNotice:true,
   // App Store 下载页（Universal Link 回链兜底用）：未装 App 的用户点分享链接后，

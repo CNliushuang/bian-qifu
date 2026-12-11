@@ -1127,9 +1127,9 @@ export default {
 .incense-sticks { position: absolute; z-index: 1; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%) scaleX(.9); background-position: center bottom; background-repeat: no-repeat; background-size: cover; pointer-events: none; }
 .incense-smoke-layer { position: absolute; z-index: 2; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%); pointer-events: none; }
 .incense-smoke-canvas { position: absolute; bottom: ~"calc(100% - 10px)"; width: 42px; height: 112px; pointer-events: none; }
-.incense-smoke-0 { left: 2px; }
+.incense-smoke-0 { left: 1px; }
 .incense-smoke-1 { left: 0; }
-.incense-smoke-2 { left: -2px; }
+.incense-smoke-2 { left: -1px; }
 .baifo-overlay { position: absolute; z-index: 11; left: 0; right: 0; bottom: 0; height: 360px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .baifo-overlay img { width: 250px; height: 366px; }
 .prayer-flower-wall { position: absolute; z-index: 0; left: 0; right: 0; top: 0; bottom: 0; background: url('~@/modules/space/components/sacrifice/images/generated/memorial-flower-wall.webp') center top / 100% auto no-repeat; opacity: .95; filter: drop-shadow(0 10px 12px rgba(24, 10, 3, .28)); pointer-events: none; }

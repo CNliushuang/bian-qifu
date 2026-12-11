@@ -61,15 +61,29 @@
           <!-- 隐私政策 / 用户协议：不在此重复放置，统一走下方列表项（App 内打开官网页面，可返回） -->
         </template>
       </van-cell>
-      <van-cell class="charge-cell" v-if="supportPay && supportPoint">
-        <div class="charge-remain-wrapper">{{ $t('账号余额：') }}<span class="charge-remain">{{user.point }}</span>&nbsp;{{ $t('云币') }}</div>
-        <div class="charge-btn-wrapper">
-          <van-button size="small" class="charge-btn" @click="charge">{{ $t('充值（1 元 = 10 云币）') }}</van-button>
-        </div>
-      </van-cell>
-      <van-cell class="log-cell" v-if="supportPay && supportPoint" :is-link="true" @click.stop="goLogs">
-        <span>{{ $t('充值和扣费记录') }}</span>
-      </van-cell>
+      <template v-if="showUserMall">
+        <van-cell class="mall-title-cell" :border="false">
+          <div class="mall-heading">
+            <span>{{ $t('祭奠物品') }}</span>
+            <span v-if="mallSpace" class="mall-space" @click="chooseMallSpace">{{ mallSpace.name }}</span>
+          </div>
+        </van-cell>
+        <van-cell class="charge-cell">
+          <div class="charge-remain-wrapper">{{ $t('账号余额：') }}<span class="charge-remain">{{user.point }}</span>&nbsp;{{ $t('云币') }}</div>
+          <div class="charge-btn-wrapper">
+            <van-button size="small" class="charge-btn" @click="charge">{{ $t('充值（1 元 = 10 云币）') }}</van-button>
+          </div>
+        </van-cell>
+        <van-cell class="product-cell" v-for="product in mallProducts" :key="product.id">
+          <div class="product-top">
+            <span>{{ $t(product.name) }}</span>
+            <van-button size="small" class="purchase-btn" :icon="product.point > 0 ? iconMoney : ''" :disabled="mallBusy" @click="buyMallProduct(product)">{{ product.point > 0 ? product.point : $t('使用') }}</van-button>
+          </div>
+        </van-cell>
+        <van-cell class="log-cell" :is-link="true" @click.stop="goLogs">
+          <span>{{ $t('充值和扣费记录') }}</span>
+        </van-cell>
+      </template>
       <van-cell class="points-cell" :is-link="true" @click.stop="goPoints">
         <span>{{ $t('祈福点数') }}</span>
       </van-cell>
@@ -101,6 +115,13 @@
       close-on-click-action
       @select="onSelectLanguage"
     />
+    <van-action-sheet
+      v-model="showSpaceSheet"
+      :actions="showSpaceSheet ? mallSpaceActions : []"
+      :cancel-text="$t('取消')"
+      close-on-click-action
+      @select="onSelectMallSpace"
+    />
   </div>
 </template>
 
@@ -113,6 +134,7 @@ import {mapGetters, mapActions} from 'vuex';
 import {Link,gUuid,openLegalDoc} from '@/config/utils'
 import PageHeader from '@/modules/widget/PageHeader'
 import UserAvatar from '@/modules/widget/UserAvatar'
+import PrayerApi from '@/modules/prayer/api'
 import { isNative } from '@/native/platform'
 import * as iap from '@/native/iap'
 
@@ -135,6 +157,15 @@ export default {
       oldName:'',
       isModifyName:false,
       showLanguageSheet: false,
+      showSpaceSheet: false,
+      // 账号设置页商城：与馆内商城共用 /products 与 /buy，用当前祈福对象作为 spaceId
+      mallSpaces: [],
+      mallSpace: null,
+      mallSpaceId: '',
+      products_list: [],
+      mallProducts: [],
+      mallBusy: false,
+      iconMoney:'https://static-app01.yugusoft.com/bian/money.png',
       // 会员开通/恢复购买过程中的 loading 态：点击按钮到后端校验发货结束期间为 true，
       // 既驱动按钮 loading 防重复点击，也由 verifyAndDeliver 用来显示页面级 Toast.loading 遮罩
       vipBusy:false,
@@ -152,6 +183,12 @@ export default {
     // 是否展示「云币」概念：关闭后全站只有会员(VIP)概念
     supportPoint(){
       return !!config_server.supportPoint
+    },
+    showUserMall(){
+      return !!config_server.supportUserCenterMall && this.supportPay
+    },
+    mallSpaceActions(){
+      return this.mallSpaces.map(item => ({ name: item.name || String(item.id), id: item.id }))
     },
     showOrder(){
       let appid = window.app_id || config_server.wechatAppId
@@ -230,6 +267,111 @@ export default {
       let user = this.user
       user.point += point
       this.updateUserInfo(user)
+    },
+    loadUserMall(){
+      if (!this.showUserMall) return
+      this.getMallGiftList()
+      this.loadMallSpaces()
+    },
+    getMallGiftList(){
+      $API.mortuary.getGiftList({}, (rsp) => {
+        this.products_list = Array.isArray(rsp) ? rsp : []
+        this.initMallProducts()
+      }, () => {
+        this.products_list = []
+        this.initMallProducts()
+      })
+    },
+    async loadMallSpaces(){
+      try {
+        const list = await PrayerApi.listSpaces()
+        this.mallSpaces = Array.isArray(list) ? list : []
+        let selectedId = ''
+        try {
+          selectedId = localStorage.getItem('bian-prayer-current-space-' + ((this.user && this.user.id) || 'guest')) || ''
+        } catch (error) {}
+        const selected = this.mallSpaces.find(item => String(item.id) === String(selectedId)) || this.mallSpaces[0]
+        this.setMallSpace(selected || null)
+      } catch (error) {
+        this.mallSpaces = []
+        this.setMallSpace(null)
+      }
+    },
+    setMallSpace(space){
+      this.mallSpace = space || null
+      this.mallSpaceId = space ? space.id : ''
+      this.initMallProducts()
+    },
+    chooseMallSpace(){
+      if (!this.mallSpaces.length){
+        this.$toast && this.$toast(t('请先选择祈福对象'))
+        return
+      }
+      this.showSpaceSheet = true
+    },
+    onSelectMallSpace(action){
+      this.showSpaceSheet = false
+      if (!action || !action.id) return
+      const space = this.mallSpaces.find(item => String(item.id) === String(action.id))
+      if (!space) return
+      this.setMallSpace(space)
+      try {
+        localStorage.setItem('bian-prayer-current-space-' + ((this.user && this.user.id) || 'guest'), String(space.id))
+      } catch (error) {}
+    },
+    showGift(id){
+      return (this.products_list || []).find(item => item && item.id === id)
+    },
+    initMallProducts(){
+      const build = (id, name, fallback) => {
+        const gift = this.showGift(id)
+        if (!gift || !gift.show) return null
+        return { id, name, point: gift.price != null ? gift.price : fallback }
+      }
+      const flower = this.showGift('item-xuan-hua')
+      const products = [{
+        id: 'item-xuan-hua',
+        name: '送花',
+        point: flower && flower.price != null ? flower.price : 9
+      }]
+      ;[
+        ['package-gua-guo', '瓜果贡品（7 天）', 9],
+        ['package-jiu-xi', '酒席（7 天）', 50],
+        ['package-hua-quan', '花圈装饰（永久）', 60],
+        ['package-xiang-zhu', '香烛长燃（1 年）', 660],
+        ['item-zhang-min-ding', '长明灯（永久，每次添加两盏，可多次）', 999]
+      ].forEach(item => {
+        const product = build(item[0], item[1], item[2])
+        if (product) products.push(product)
+      })
+      this.mallProducts = products
+    },
+    buyMallProduct(product){
+      if (this.mallBusy) return
+      if (!this.mallSpaceId || !product){
+        this.$toast && this.$toast(t('请先选择祈福对象'))
+        return
+      }
+      const isVip = !!(this.user && this.user.vip == 1)
+      const point = Number(product.point || 0)
+      if (!isVip && this.user && Number(this.user.point || 0) < point){
+        this.$toast && this.$toast(t('余额不足，请先充值'))
+        return
+      }
+      this.mallBusy = true
+      $API.space.buy({ productId: product.id, spaceId: this.mallSpaceId }, () => {
+        this.mallBusy = false
+        if (isVip){
+          this.$toast && this.$toast(t('已祭奠{0}', { 0: t(product.name) }))
+        }else{
+          this.$toast && this.$toast(t('已购买{0} 扣除{1}云币', { 0: t(product.name), 1: product.point }))
+          this.updateInfo(-point)
+        }
+        eventHub.$emit(constant.EVENT_BUY_PRODUCT_SUCCESS, { id: product.id })
+      }, () => {
+        this.mallBusy = false
+        this.$toast && this.$toast(t('购买失败，请稍后重试'))
+      })
     },
     afterSelectPhoto(photo,detail){
       let data = {}
@@ -464,6 +606,7 @@ export default {
     // 先用缓存的真价兜底，再只读刷新一次真价（不初始化内购、不会自动发起购买）
     this.vipPriceText = this.readCachedVipPrice()
     this.loadVipPriceOnly()
+    this.loadUserMall()
     this.registerEvent()
     // 上次付款后没 finish 的交易，进本页时自动补一次校验发货
     iap.setApprovedHandler(payload => {
@@ -668,6 +811,44 @@ export default {
             color: @FONT_WHITE_COLOR;
             background: @SECOND_THEME_COLOR;
           }
+        }
+      }
+      .mall-title-cell{
+        padding: 14px 15px 6px;
+        /deep/.van-cell__value{
+          display: block;
+        }
+        .mall-heading{
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          font-size: 14px;
+          color: @FONT_THIRD_COLOR;
+        }
+        .mall-space{
+          margin-left: auto;
+          max-width: 60%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          color: @SECOND_THEME_COLOR;
+        }
+      }
+      .product-cell{
+        /deep/.van-cell__value{
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .product-top{
+          width: 100%;
+          display: flex;
+          align-items: center;
+        }
+        .purchase-btn{
+          min-width: 64px;
+          margin-left: auto;
+          color: @SECOND_THEME_COLOR;
+          border: 1px solid @SECOND_THEME_COLOR;
         }
       }
       .lang-cell{

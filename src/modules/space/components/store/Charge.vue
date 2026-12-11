@@ -35,9 +35,9 @@
         ...mapGetters({
           user: 'userStore/user',
         }),
-        // 全局开关：关闭后本页不再提供云币充值
+        // 云币模式关闭后，账号设置页的商城入口仍允许单独充值
         supportPoint(){
-          return !!config_server.supportPoint
+          return !!config_server.supportPoint || !!config_server.supportUserCenterMall
         },
       },
       methods:{
