@@ -348,7 +348,7 @@ export default {
         { key: 'prayer_buddhist', name: '佛教祈福背景音乐', author: '祈福', url: '/static/audio/fojiao.m4a' },
         { key: 'prayer_taoist', name: '道教祈福背景音乐', author: '祈福', url: '/static/audio/daojiao.m4a' }
       ],
-      currentBgmKey: 'prayer_buddhist',
+      currentBgmKey: '',
       categories,
       objects,
       flowerOptions,
