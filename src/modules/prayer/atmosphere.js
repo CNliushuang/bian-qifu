@@ -57,11 +57,11 @@ function drawPetalPath (ctx, shape, w, h) {
 
 const flowerRainPlugin = {
   id: 'flower-rain',
-  emitDuration: 1.4,
-  maxParticles: 52,
-  initialCount: 12,
-  initialYSpread: 55,
-  spawnInterval: [0.045, 0.095],
+  emitDuration: 1.8,
+  maxParticles: 72,
+  initialCount: 20,
+  initialYSpread: 95,
+  spawnInterval: [0.03, 0.07],
   glowColor: 'rgba(225, 171, 135, 0.16)',
 
   createWindBias () {
@@ -69,12 +69,12 @@ const flowerRainPlugin = {
   },
 
   createParticle (width, _height, windBias, initialYOffset) {
-    const depth = rand(0.68, 1.24)
-    const size = rand(10.5, 16.5) * depth
+    const depth = rand(0.75, 1.45)
+    const size = rand(11.5, 18) * depth
     const isTumbler = Math.random() < 0.26
     return {
       x: rand(-0.08 * width, 1.02 * width),
-      y: -size * 1.4 - rand(0, 28) - initialYOffset,
+      y: -size * 1.4 - rand(0, 45) - initialYOffset,
       z: depth,
       vx: windBias * 0.6 + rand(-14, 14),
       vy: rand(55, 90) * depth,

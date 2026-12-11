@@ -6,15 +6,15 @@ export const categories = [
 ]
 
 export const objects = [
-  { id: 'shakyamuni', category: 'BUDDHIST', name: '释迦牟尼佛', title: '南无本师释迦牟尼佛', description: '拜本师释迦牟尼佛，愿心性安定、智慧清明、诸事顺遂。', image: require('@/modules/space/components/sacrifice/worship/assets/佛/释迦牟尼佛.webp') },
-  { id: 'manjushri', category: 'BUDDHIST', name: '文殊菩萨', title: '南无大智文殊师利菩萨', description: '拜文殊菩萨，愿学业进步、考试顺利、思路清晰。', image: require('@/modules/space/components/sacrifice/worship/assets/佛/文殊菩萨.webp') },
-  { id: 'guanyin', category: 'BUDDHIST', name: '观音菩萨', title: '南无大慈大悲观世音菩萨', description: '拜观音菩萨，愿平安健康、家庭和睦、遇难呈祥。', image: require('@/modules/space/components/sacrifice/worship/assets/佛/观音菩萨.webp') },
-  { id: 'samantabhadra', category: 'BUDDHIST', name: '普贤菩萨', title: '南无大行普贤菩萨', description: '拜普贤菩萨，愿事业顺利、行动有力、目标达成。', image: require('@/modules/space/components/sacrifice/worship/assets/佛/普贤菩萨.webp') },
-  { id: 'kshitigarbha', category: 'BUDDHIST', name: '地藏菩萨', title: '南无大愿地藏王菩萨', description: '拜地藏菩萨，愿先人安息、家宅安宁、内心安定。', image: require('@/modules/space/components/sacrifice/worship/assets/佛/地藏菩萨.webp') },
-  { id: 'three-pure-ones', category: 'TAOIST', name: '三清道祖', title: '三清道祖', description: '敬奉三清道祖，祈愿清静安宁、诸事顺遂。', image: require('@/modules/space/components/sacrifice/worship/assets/道/三清.webp') },
-  { id: 'jade-emperor', category: 'TAOIST', name: '玉皇大帝', title: '昊天金阙玉皇大帝', description: '敬奉玉皇大帝，祈愿平安顺遂、家宅兴旺。', image: require('@/modules/space/components/sacrifice/worship/assets/道/玉皇大帝.webp') },
-  { id: 'wealth', category: 'TAOIST', name: '财神', title: '财神', description: '敬奉财神，祈愿事业顺利、财运亨通。', image: require('@/modules/space/components/sacrifice/worship/assets/道/财神.webp') },
-  { id: 'wenchang', category: 'TAOIST', name: '文昌帝君', title: '文昌帝君', description: '敬奉文昌帝君，祈愿学业进步、考试顺利。', image: require('@/modules/space/components/sacrifice/worship/assets/道/文昌帝君.webp') }
+  { id: 'shakyamuni', category: 'BUDDHIST', name: '释迦牟尼佛', title: '南无本师释迦牟尼佛', description: '拜本师释迦牟尼佛，愿心性安定、智慧清明、诸事顺遂。', image: require('@/modules/prayer/assets/objects/shakyamuni.png') },
+  { id: 'manjushri', category: 'BUDDHIST', name: '文殊菩萨', title: '南无大智文殊师利菩萨', description: '拜文殊菩萨，愿学业进步、考试顺利、思路清晰。', image: require('@/modules/prayer/assets/objects/manjushri.png') },
+  { id: 'guanyin', category: 'BUDDHIST', name: '观音菩萨', title: '南无大慈大悲观世音菩萨', description: '拜观音菩萨，愿平安健康、家庭和睦、遇难呈祥。', image: require('@/modules/prayer/assets/objects/guanyin.png') },
+  { id: 'samantabhadra', category: 'BUDDHIST', name: '普贤菩萨', title: '南无大行普贤菩萨', description: '拜普贤菩萨，愿事业顺利、行动有力、目标达成。', image: require('@/modules/prayer/assets/objects/samantabhadra.png') },
+  { id: 'kshitigarbha', category: 'BUDDHIST', name: '地藏菩萨', title: '南无大愿地藏王菩萨', description: '拜地藏菩萨，愿先人安息、家宅安宁、内心安定。', image: require('@/modules/prayer/assets/objects/kshitigarbha.png') },
+  { id: 'three-pure-ones', category: 'TAOIST', name: '三清道祖', title: '三清道祖', description: '敬奉三清道祖，祈愿清静安宁、诸事顺遂。', image: require('@/modules/prayer/assets/objects/three-pure-ones.png') },
+  { id: 'jade-emperor', category: 'TAOIST', name: '玉皇大帝', title: '昊天金阙玉皇大帝', description: '敬奉玉皇大帝，祈愿平安顺遂、家宅兴旺。', image: require('@/modules/prayer/assets/objects/jade-emperor.png') },
+  { id: 'wealth', category: 'TAOIST', name: '财神', title: '财神', description: '敬奉财神，祈愿事业顺利、财运亨通。', image: require('@/modules/prayer/assets/objects/wealth.png') },
+  { id: 'wenchang', category: 'TAOIST', name: '文昌帝君', title: '文昌帝君', description: '敬奉文昌帝君，祈愿学业进步、考试顺利。', image: require('@/modules/prayer/assets/objects/wenchang.png') }
 ]
 
 export const tablets = {
@@ -28,7 +28,7 @@ export const offerings = {
   // 香炉、香支、烛体全部复用纪念馆祭拜页（bian-mobile）的素材
   burner: require('@/modules/space/components/sacrifice/images/generated/memorial-incense-burner.webp'),
   lamp: require('@/modules/space/components/sacrifice/worship/assets/offerings/lotus-lamp.webp'),
-  incense: require('@/modules/space/components/sacrifice/images/item_xiang.png'),
+  incense: require('@/modules/space/components/sacrifice/images/item_xiang_parallel_green.png'),
   candle: require('@/modules/space/components/sacrifice/images/generated/memorial-candle-tall-unlit.webp')
 }
 

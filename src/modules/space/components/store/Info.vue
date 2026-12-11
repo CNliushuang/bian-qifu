@@ -242,15 +242,13 @@
               reject()
               return
             }
-            $API.space.getSpaceDetail({
-              sid: this.spaceId,
-            }, (rsp)=>{
+            const apply = (rsp)=>{
               this.space = rsp;
               this.updateSpaceDetail(this.space)
               resolve()
-            }, error=>{
-              reject(error)
-            })
+            }
+            // 祈福应用固定使用 /prayer/spaces/{id}
+            $API.prayer.getSpace(this.spaceId).then(apply).catch(error=>reject(error))
           })
         },
         updateInfo(){

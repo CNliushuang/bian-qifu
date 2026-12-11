@@ -205,8 +205,19 @@ Vue.mixin({
         this.playBgm(0)
       }
     },
+    prayerBgmKey (space) {
+      if (!space) return ''
+      if (space.prayerCategory === 'BUDDHIST') return 'prayer_buddhist'
+      if (space.prayerCategory === 'TAOIST') return 'prayer_taoist'
+      return ''
+    },
     initBgm(space){
       if (!space){
+        return
+      }
+      const prayerBgmKey = this.prayerBgmKey(space)
+      if (prayerBgmKey){
+        this.initBgmKey(prayerBgmKey)
         return
       }
       if (space.music){

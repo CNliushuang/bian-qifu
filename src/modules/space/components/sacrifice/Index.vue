@@ -2754,7 +2754,7 @@
       margin-left: 0;
       .item-xiang {
         position: relative;
-        background-image: url("./images/item_xiang_parallel_violet.png") !important;
+        background-image: url("./images/item_xiang_parallel_green.png") !important;
         // Keep the new ember/ash tip inside the sprite box instead of cropping it off.
         background-size: auto 100%;
         background-position: center center;

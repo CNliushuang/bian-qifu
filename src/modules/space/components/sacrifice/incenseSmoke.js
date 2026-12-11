@@ -470,11 +470,9 @@ const SMOKE_BASE = {
 
 // Reference coordinate window we map onto this canvas. The emitters sit at the
 // bottom; smoke rises toward smaller y (up).
-// The three stick tips in item_xiang_parallel_violet_v2.png (1024x1536) sit at
-// x ~= 444 / 513 / 581, which on the 42px box (background-size auto 100%,
-// centered) lands at ~17.4 / 21 / 24.7 css px. The window below maps the
-// emitters (x 604/637/670) onto those tightened positions, while the vertical
-// scale is kept independent so the plume keeps its full height.
+// The three stick centers in item_xiang_parallel_green.png (1024x1536) sit at
+// x ~= 329 / 512 / 695, which on the centered 42x82px sprite lands at
+// ~11.2 / 21 / 30.8 css px. The emitters below map directly to those positions.
 const EMIT_Y = 1714;                 // emit origin (bottom of window)
 const WORLD_XMIN = 464.7;            // left edge of window
 const WORLD_W = 343;                 // window width in reference px (maps onto stick tips)
@@ -509,7 +507,7 @@ export default class IncenseSmoke {
     this.scaleY = this.canvas.height / WORLD_H;
 
     // 三路烟的参数完全不变；只支持按索引取单路，供祈福页像 bian-mobile 那样分三个画布定位。
-    const emitterX = [604, 637, 670];
+    const emitterX = [556, 636, 717];
     const emitterNames = ['左香', '中香', '右香'];
     const emitterIndexes = options.emitterIndex == null ? [0, 1, 2] : [options.emitterIndex];
     this.system = new Particles.ParticleSystem(emitterIndexes.map(index =>
