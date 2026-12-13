@@ -1832,6 +1832,9 @@
       this.registerEvent()
     },
     mounted() {
+      // 音乐按钮状态以真实播放状态为准，避免初始写死 stop 导致"在播却显示停止/点击反向"
+      const bgmAudio = document.getElementById('bgMusic')
+      if (bgmAudio) this.playState = bgmAudio.paused ? 'stop' : 'play'
       this.$nextTick(this.initIncenseSmoke);
       // this.initYan();
       // 烛火不再自建 PIXI：flameLayer 在第一次 addFlame 时懒初始化（点烛/长明灯挂载时）

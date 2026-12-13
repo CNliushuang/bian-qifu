@@ -609,7 +609,8 @@ export default {
     currentSpace (space) {
       const bgmKey = this.prayerBgmKey(space)
       if (!bgmKey || this.currentBgmKey === bgmKey) return
-      this.$nextTick(() => this.tryHandleBgm(space, { force: true }))
+      // 尊重用户的 bgm_play_state：用户停止后切换祈福对象不再强制播放
+      this.$nextTick(() => this.tryHandleBgm(space))
     },
     mode (next) {
       if (next === 'scene') {
@@ -1191,7 +1192,7 @@ export default {
 .offerings-stage::-webkit-scrollbar { height: 2px; }
 .offerings-stage::-webkit-scrollbar-track { background: transparent; }
 .offerings-stage::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(193, 144, 81, .55); }
-.offerings-row { display: flex; align-items: flex-end; justify-content: flex-start; gap: ~"min(2vw, 10px)"; width: max-content; min-width: 100%; height: 100%; box-sizing: border-box; padding: 0 4px; }
+.offerings-row { display: flex; align-items: flex-end; justify-content: center; gap: ~"min(2vw, 10px)"; width: max-content; min-width: 100%; height: 100%; box-sizing: border-box; padding: 0 4px; }
 .offering-wrap { position: relative; flex: 0 0 auto; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .offering { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(183, 121, 46, .2)); }
 .offering-arrival { transform-origin: center bottom; animation: offering-arrival .62s cubic-bezier(.2, .78, .25, 1) both; }
@@ -1203,11 +1204,11 @@ export default {
 .atmosphere-layer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .atmosphere-canvas { display: block; width: 100%; height: 100%; }
 .flower-offering, .fruit-offering, .food-offering, .lamp-offering { flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; align-self: flex-end; scroll-snap-align: start; }
-.ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 20vw; max-height: 96px; min-height: 76px; display: flex; align-items: flex-end; justify-content: flex-start; gap: ~"min(2vw, 10px)"; }
+.ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 20vw; max-height: 96px; min-height: 76px; display: flex; align-items: flex-end; justify-content: center; gap: ~"min(2vw, 10px)"; }
 .ritual-stage::before { content: ''; position: absolute; left: -4%; right: -4%; bottom: -4px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(139, 88, 39, .5) 12%, rgba(207, 148, 76, .68) 50%, rgba(139, 88, 39, .5) 88%, transparent); box-shadow: 0 4px 12px rgba(0, 0, 0, .6); pointer-events: none; }
 .lamp-wrap { position: relative; flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; display: flex; align-items: flex-end; justify-content: center; }
 .eternal-lamp { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
-.incense-group { position: relative; z-index: 2; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; margin-left: auto; margin-right: auto; }
+.incense-group { position: relative; z-index: 2; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; }
 .burner-offering { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .candle-wrap { position: relative; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .flame-anchor { position: absolute; left: 50%; top: -35%; width: 40%; height: 40%; transform: translateX(-50%); pointer-events: none; }

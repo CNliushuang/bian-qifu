@@ -1,6 +1,5 @@
 import * as types from './mutation-types'
 import { setPageTitle } from '@/config/utils'
-import { setLocale } from '@/i18n'
 
 // 本地公共参数（含 token）的 key 前缀：getLocalTokenKey() 会在其后拼上 window.app_id
 const LOCAL_PARAM_KEY_PREFIX = 'bian-requestParam'
@@ -186,13 +185,9 @@ const mutations = {
     param.app_id = app_id;
     localStorage.setItem(key,JSON.stringify(param))
     $axios.defaults.params = param;//重新修改全局联网配置
-    if (data.user && data.user.language) {
-      try {
-        if (!localStorage.getItem('bian_language')) {
-          setLocale(data.user.language)
-        }
-      } catch (e) {}
-    }
+    // 界面语言只由本地 bian_language / 系统语言决定，不用服务端返回值覆盖，
+    // 否则首次登录（本地未落盘）时服务端默认 zh-TW 会把界面改成繁体。
+    // 用户主动切换语言时会调用 setLocale 并写入本地，不影响跨端偏好同步。
   },
   [types.UPDATE_USER_INFO] (state, user) {
     state.user = Object.assign({}, state.user, user)
