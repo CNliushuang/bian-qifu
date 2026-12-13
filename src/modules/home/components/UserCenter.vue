@@ -74,6 +74,7 @@
             <van-button size="small" class="charge-btn" @click="charge">{{ $t('充值（1 元 = 10 云币）') }}</van-button>
           </div>
         </van-cell>
+        <!-- 本地测试入口：直接给当前账号加 10000 点，不产生真实扣款 -->
         <van-cell class="debug-charge-cell" :is-link="true" @click.stop="debugCharge">
           <span>{{ $t('充值10000点') }}</span>
         </van-cell>
@@ -89,6 +90,11 @@
       </template>
       <van-cell class="points-cell" :is-link="true" @click.stop="goPoints">
         <span>{{ $t('祈福点数') }}</span>
+      </van-cell>
+      <!-- iOS 点数充值：消耗型内购，App Store 商品 ID com.yugusoft.bian.qifu.point_100 -->
+      <van-cell v-if="canBuyPoints" class="points-charge-cell" :is-link="true" @click.stop="buyPoints">
+        <span>{{ $t('充值祈福点数') }}</span>
+        <span class="points-charge-price">{{ pointsPriceText }}</span>
       </van-cell>
       <van-cell class="account-cell" v-if="showOrder" @click="goViewMyOrder" :is-link="true">
         <span>{{ $t('我的订单') }}</span>
@@ -168,6 +174,10 @@ export default {
       products_list: [],
       mallProducts: [],
       mallBusy: false,
+      // 点数充值（消耗型内购）：busy 防重复点击，price 取 App Store 本地化价格
+      pointsBusy: false,
+      pointsPriceText: '',
+      // 本地测试加点按钮的防重复点击状态
       debugCharging: false,
       iconMoney:'https://static-app01.yugusoft.com/bian/money.png',
       // 会员开通/恢复购买过程中的 loading 态：点击按钮到后端校验发货结束期间为 true，
@@ -190,6 +200,10 @@ export default {
     },
     showUserMall(){
       return !!config_server.supportUserCenterMall && this.supportPay
+    },
+    // 点数充值走 Apple 消耗型内购，只在原生 App 内提供
+    canBuyPoints(){
+      return isNative()
     },
     mallSpaceActions(){
       return this.mallSpaces.map(item => ({ name: item.name || String(item.id), id: item.id }))
@@ -267,6 +281,7 @@ export default {
     charge(){
       Link(`/store/charge`)
     },
+    // 本地测试：直接调后端调试接口给当前账号加 10000 点（不产生真实扣款）
     debugCharge(){
       if (this.debugCharging || !this.user || !this.user.id) return
       this.debugCharging = true
@@ -278,6 +293,59 @@ export default {
         this.debugCharging = false
         this.$toast && this.$toast(t('操作失败，请稍后重试'))
       })
+    },
+    // ============ 祈福点数充值：App Store 消耗型内购（参照 PointsShop.vue） ============
+    // 流程：拉起 StoreKit 支付 -> 拿 transactionId -> 后端 /qifu/points/verify 核实发货
+    //       -> 后端确认成功后才 finish，避免「扣了钱没到账」
+    async buyPoints(){
+      if (this.pointsBusy) return
+      if (!isNative()){
+        this.$toast && this.$toast(t('请在 App 内购买'))
+        return
+      }
+      this.pointsBusy = true
+      try {
+        this.$toast && this.$toast(t('正在唤起 App Store…'))
+        const payload = await iap.order(iap.QIFU_POINT_PRODUCTS.POINT_100)
+        if (!payload || !payload.transactionId){
+          this.$toast && this.$toast(t('未取到 Apple 交易 ID，请稍后重试'))
+          return
+        }
+        await this.verifyPointOrder(payload)
+      } catch (e) {
+        console.log('iap points error:', e)
+        const msg = (e && e.message) ? e.message : '购买失败'
+        if (msg.indexOf('取消') < 0){
+          this.$toast && this.$toast(t(msg))
+        }
+      } finally {
+        this.pointsBusy = false
+      }
+    },
+    // 把点数订单的 Apple 交易 ID 交给后端核销，成功后结束交易
+    async verifyPointOrder(payload){
+      const transactionId = payload && payload.transactionId
+      if (!transactionId) return
+      try {
+        const rsp = await $API.points.verify(transactionId)
+        if (!rsp || Number(rsp.result) !== 0){
+          this.$toast && this.$toast((rsp && rsp.msg) || t('点数充值失败'))
+          return
+        }
+        iap.finish(transactionId)
+        this.$toast && this.$toast(t('充值成功'))
+        this.refreshUserInfo()
+      } catch (e) {
+        console.log('verify points error:', e)
+        this.$toast && this.$toast(t('点数充值失败'))
+      }
+    },
+    // 页面加载时只读查询点数商品的 App Store 本地化价格（不初始化 StoreKit、不会发起购买）
+    loadPointsPrice(){
+      if (!isNative()) return
+      iap.getPriceOnly(iap.QIFU_POINT_PRODUCTS.POINT_100).then(text => {
+        if (text) this.pointsPriceText = text
+      }).catch(() => {})
     },
     refreshUserInfo(){
       $API.user.fetchMyInfo({}, user => {
@@ -633,11 +701,17 @@ export default {
     // 先用缓存的真价兜底，再只读刷新一次真价（不初始化内购、不会自动发起购买）
     this.vipPriceText = this.readCachedVipPrice()
     this.loadVipPriceOnly()
+    this.loadPointsPrice()
     this.refreshUserInfo()
     this.loadUserMall()
     this.registerEvent()
-    // 上次付款后没 finish 的交易，进本页时自动补一次校验发货
+    // 上次付款后没 finish 的交易，进本页时自动补一次校验发货。
+    // 必须按 productId 分流：点数是消耗型商品，走 /qifu/points/verify；其余按会员订阅处理。
     iap.setApprovedHandler(payload => {
+      if (payload && payload.productId === iap.QIFU_POINT_PRODUCTS.POINT_100){
+        this.verifyPointOrder(payload)
+        return
+      }
       this.verifyAndDeliver(payload, '尊贵会员已开通')
     })
   },
@@ -839,6 +913,15 @@ export default {
             color: @FONT_WHITE_COLOR;
             background: @SECOND_THEME_COLOR;
           }
+        }
+      }
+      /* 点数充值：右侧展示 App Store 本地化价格（如 ¥6.00） */
+      .points-charge-cell{
+        .points-charge-price{
+          margin-left: auto;
+          margin-right: 4px;
+          font-size: 14px;
+          color: @SECOND_THEME_COLOR;
         }
       }
       .mall-title-cell{
