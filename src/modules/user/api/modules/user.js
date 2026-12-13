@@ -91,6 +91,18 @@ export default {
       errorCb &&  errorCb(error)
     });
   },
+  systemCharge({userId, point},successCb, errorCb){
+    let param = {
+      code: 'MDIWBdu12983397x',
+      userId,
+      point
+    }
+    $axios.get(`/system_charge?`+qs.stringify(param, { indices: false })).then(function (response) {
+      successCb && successCb(response.data)
+    }).catch(function (error) {
+      errorCb &&  errorCb(error)
+    });
+  },
   getMerchantInfo({id},successCb, errorCb){
     // url = encodeURIComponent(url)
     let param = {

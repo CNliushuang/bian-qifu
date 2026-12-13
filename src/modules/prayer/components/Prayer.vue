@@ -91,19 +91,24 @@
       <!-- 送花/贡品：单独一层；香炉与烛台另起一层，对齐纪念馆祭拜页 -->
       <div v-if="hasOffering" class="offerings-stage" role="group" tabindex="0" :aria-label="$t('供品')">
         <div class="offerings-row">
-          <img
-            v-for="item in offeringItems"
-            :key="item.id"
-            class="offering"
-            :class="[item.className, { 'offering-arrival': offeringAnimationIds.indexOf(item.id) !== -1 }]"
-            :src="item.image"
-            :alt="$t(item.label)"
-            @animationend="clearOfferingAnimation(item.id)"
-          />
+          <span v-for="item in stageOfferings" :key="item.id" class="offering-wrap" :class="item.className">
+            <img
+              class="offering"
+              :class="{ 'offering-arrival': offeringAnimationIds.indexOf(item.id) !== -1 }"
+              :src="item.image"
+              :alt="$t(item.label)"
+              @animationend="clearOfferingAnimation(item.id)"
+            />
+            <span v-if="item.className === 'lamp-offering'" class="flame-anchor lamp-flame"></span>
+          </span>
         </div>
       </div>
 
-      <div v-if="hasRitual" class="ritual-stage" role="group" :aria-label="$t('香') + $t('蜡烛')">
+      <div v-if="hasRitual" class="ritual-stage" role="group" :aria-label="$t('香') + $t('蜡烛') + $t('长明灯')">
+        <span v-for="lamp in lampLayout.firstLeft" :key="'lamp-left-' + lamp" class="lamp-wrap">
+          <img class="eternal-lamp" :src="offerings.lamp" :alt="$t('长明灯')" />
+          <span class="flame-anchor lamp-flame"></span>
+        </span>
         <template v-if="offered.CANDLE">
           <div class="candle-wrap" role="img" :aria-label="$t('蜡烛')" :style="{ backgroundImage: 'url(' + offerings.candle + ')' }">
             <span id="prayer-flame-1" class="flame-anchor"></span>
@@ -134,6 +139,10 @@
             <span id="prayer-flame-2" class="flame-anchor"></span>
           </div>
         </template>
+        <span v-for="lamp in lampLayout.firstRight" :key="'lamp-right-' + lamp" class="lamp-wrap">
+          <img class="eternal-lamp" :src="offerings.lamp" :alt="$t('长明灯')" />
+          <span class="flame-anchor lamp-flame"></span>
+        </span>
       </div>
 
       <aside class="prayer-tools" :aria-label="$t('祈福工具')">
@@ -335,9 +344,28 @@ const disclaimerStorageKey = 'bian-prayer-disclaimer-confirmed'
 const ACTIONS = [
   { id: 'INCENSE', label: '上香' },
   { id: 'CANDLE', label: '点烛' },
-  { id: 'FLOWER', label: '送花' },
-  { id: 'FRUIT', label: '贡品' }
+  { id: 'FLOWER', label: '送花' }
 ]
+// 历史记录类型：贡品入口已移除，但历史贡品/长明灯仍要正常显示
+const RECORD_ACTION_TYPES = ['INCENSE', 'CANDLE', 'FLOWER', 'FRUIT', 'LAMP']
+// 商城商品对应的 bian-mobile 供品图：一笔购买展开为 mobile 祭拜页的一整组供品
+const MOBILE_OFFERING_IMAGES = {
+  'package-gua-guo': [
+    require('@/modules/space/components/sacrifice/images/item_shuiguo.png'),
+    require('@/modules/space/components/sacrifice/images/item_mantou.png'),
+    require('@/modules/space/components/sacrifice/images/item_pan_ya.png'),
+    require('@/modules/space/components/sacrifice/images/item_jiu_01.png')
+  ],
+  'package-jiu-xi': [
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_hongsaorou.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_ji.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_maotai.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_mifan.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_mantou.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_ya.png'),
+    require('@/modules/space/components/sacrifice/images/item_pk_jiuxi_yu.png')
+  ]
+}
 
 export default {
   name: 'Prayer',
@@ -471,7 +499,14 @@ export default {
     // 已供过的类型（按祈福记录），供品展示完全由记录驱动
     offered () {
       const result = {}
-      this.actionRecords.forEach(record => { result[record.actionType] = true })
+      this.actionRecords.forEach(record => {
+        if (!record) return
+        if (record.productId === 'item-zhang-min-ding' || record.actionType === 'LAMP') {
+          result.LAMP = true
+          return
+        }
+        if (RECORD_ACTION_TYPES.indexOf(record.actionType) !== -1) result[record.actionType] = true
+      })
       return result
     },
     offeringItems () {
@@ -488,6 +523,18 @@ export default {
             })
           }
         } else if (record.actionType === 'FRUIT') {
+          const bundle = MOBILE_OFFERING_IMAGES[record.productId]
+          if (bundle && bundle.length) {
+            bundle.forEach((image, index) => {
+              items.push({
+                id: 'food-' + record.id + '-' + index,
+                className: 'food-offering',
+                image,
+                label: '贡品'
+              })
+            })
+            return
+          }
           const selectedOffering = this.foodOfferingOptions.find(item => item.id === record.offeringId)
           if (selectedOffering) {
             items.push({
@@ -508,10 +555,38 @@ export default {
       return this.foodOfferingOptions.find(item => item.id === this.selectedOfferingId) || null
     },
     hasOffering () {
-      return this.offeringItems.length > 0
+      return this.stageOfferings.length > 0
     },
     hasRitual () {
-      return ['INCENSE', 'CANDLE'].some(action => this.offered[action])
+      return ['INCENSE', 'CANDLE'].some(action => this.offered[action]) || this.eternalLampCount > 0
+    },
+    eternalLampCount () {
+      const purchases = this.actionRecords.filter(record => record && (record.productId === 'item-zhang-min-ding' || record.actionType === 'LAMP')).length
+      return Math.min(purchases * 2, 12)
+    },
+    lampLayout () {
+      const left = []
+      const right = []
+      for (let i = 0; i < this.eternalLampCount; i++) {
+        if (i % 2 === 0) left.push(i)
+        else right.push(i)
+      }
+      return {
+        firstLeft: left.slice(-2).reverse(),
+        firstRight: right.slice(0, 2),
+        second: left.slice(0, -2).reverse().concat(right.slice(2))
+      }
+    },
+    extraLampOfferings () {
+      return this.lampLayout.second.map(id => ({
+        id: 'lamp-extra-' + id,
+        className: 'lamp-offering',
+        image: this.offerings.lamp,
+        label: '长明灯'
+      }))
+    },
+    stageOfferings () {
+      return this.extraLampOfferings.concat(this.offeringItems)
     },
     flowerWreaths () {
       const products = this.currentSpace && this.currentSpace.products
@@ -534,7 +609,7 @@ export default {
     currentSpace (space) {
       const bgmKey = this.prayerBgmKey(space)
       if (!bgmKey || this.currentBgmKey === bgmKey) return
-      this.$nextTick(() => this.tryHandleBgm(space))
+      this.$nextTick(() => this.tryHandleBgm(space, { force: true }))
     },
     mode (next) {
       if (next === 'scene') {
@@ -614,6 +689,12 @@ export default {
       PrayerApi.getSpace(this.currentSpace.id).then(space => {
         if (!space || space.spaceKind !== 'PRAYER') return
         this.currentSpace = space
+        return PrayerApi.listActions(this.currentSpace.id)
+      }).then(records => {
+        if (!Array.isArray(records)) return
+        this.actionRecords = records
+        this.incenseLit = records.some(record => record && record.actionType === 'INCENSE')
+        this.showIncense = this.incenseLit
         this.$nextTick(this.syncEffects)
       }).catch(() => {})
     },
@@ -680,10 +761,13 @@ export default {
       // 先清掉共享层里可能残留的其他页面烛火，再按当前记录重建
       flameLayer.clear()
       this._flames = {}
-      if (!this.offered.CANDLE) return
-      const anchors = ['prayer-flame-1', 'prayer-flame-2']
-        .map(id => document.getElementById(id)).filter(Boolean)
-      anchors.forEach(el => { this._flames[el.id] = flameLayer.addFlame(el) })
+      let anchors = []
+      if (this.offered.CANDLE) {
+        anchors = anchors.concat(['prayer-flame-1', 'prayer-flame-2']
+          .map(id => document.getElementById(id)).filter(Boolean))
+      }
+      anchors = anchors.concat(Array.prototype.slice.call(document.querySelectorAll('.lamp-flame')))
+      anchors.forEach((el, index) => { this._flames[el.id || 'lamp-flame-' + index] = flameLayer.addFlame(el) })
       flameLayer.updatePositions()
     },
     destroyFlames () {
@@ -1102,13 +1186,14 @@ export default {
 .tablet-columns { display: flex; flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 10px; }
 .tablet-line { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 5px; color: #f6db95; font-family: STKaiti, KaiTi, serif; font-size: clamp(15px, 4.2vw, 22px); text-align: center; text-shadow: 0 1px 4px #571800; }
 .tablet-shared { letter-spacing: 5px; }
-.offerings-stage { position: absolute; z-index: 1; left: 11%; right: 8px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
+.offerings-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
 .offerings-stage:focus-visible { outline: 2px solid #efd093; outline-offset: 2px; }
 .offerings-stage::-webkit-scrollbar { height: 2px; }
 .offerings-stage::-webkit-scrollbar-track { background: transparent; }
 .offerings-stage::-webkit-scrollbar-thumb { border-radius: 2px; background: rgba(193, 144, 81, .55); }
-.offerings-row { display: flex; align-items: flex-end; justify-content: center; gap: 5px; width: max-content; min-width: 100%; height: 100%; box-sizing: border-box; padding: 0 4px; }
-.offering { display: block; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(183, 121, 46, .2)); }
+.offerings-row { display: flex; align-items: flex-end; justify-content: flex-start; gap: ~"min(2vw, 10px)"; width: max-content; min-width: 100%; height: 100%; box-sizing: border-box; padding: 0 4px; }
+.offering-wrap { position: relative; flex: 0 0 auto; height: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.offering { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(183, 121, 46, .2)); }
 .offering-arrival { transform-origin: center bottom; animation: offering-arrival .62s cubic-bezier(.2, .78, .25, 1) both; }
 @keyframes offering-arrival {
   0% { opacity: 0; transform: translate3d(0, 16px, 0) scale(.88); }
@@ -1117,13 +1202,16 @@ export default {
 }
 .atmosphere-layer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .atmosphere-canvas { display: block; width: 100%; height: 100%; }
-.flower-offering, .fruit-offering, .food-offering { flex: 0 0 auto; width: ~"min(16vw, 76px)"; height: 100%; scroll-snap-align: start; }
-.ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 16vw; max-height: 80px; min-height: 62px; display: flex; align-items: flex-end; justify-content: center; gap: ~"min(5vw, 22px)"; }
+.flower-offering, .fruit-offering, .food-offering, .lamp-offering { flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; align-self: flex-end; scroll-snap-align: start; }
+.ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 20vw; max-height: 96px; min-height: 76px; display: flex; align-items: flex-end; justify-content: flex-start; gap: ~"min(2vw, 10px)"; }
 .ritual-stage::before { content: ''; position: absolute; left: -4%; right: -4%; bottom: -4px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(139, 88, 39, .5) 12%, rgba(207, 148, 76, .68) 50%, rgba(139, 88, 39, .5) 88%, transparent); box-shadow: 0 4px 12px rgba(0, 0, 0, .6); pointer-events: none; }
-.incense-group { position: relative; z-index: 2; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; }
+.lamp-wrap { position: relative; flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; display: flex; align-items: flex-end; justify-content: center; }
+.eternal-lamp { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.incense-group { position: relative; z-index: 2; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; margin-left: auto; margin-right: auto; }
 .burner-offering { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .candle-wrap { position: relative; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .flame-anchor { position: absolute; left: 50%; top: -35%; width: 40%; height: 40%; transform: translateX(-50%); pointer-events: none; }
+.lamp-flame { top: -16px; width: ~"min(12.5vw, 60px)"; height: ~"min(12.5vw, 60px)"; transform: translateX(-50%) scale(.5); transform-origin: center top; }
 .incense-sticks { position: absolute; z-index: 1; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%) scaleX(.9); background-position: center bottom; background-repeat: no-repeat; background-size: cover; pointer-events: none; }
 .incense-smoke-layer { position: absolute; z-index: 2; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%); pointer-events: none; }
 .incense-smoke-canvas { position: absolute; bottom: ~"calc(100% - 10px)"; width: 42px; height: 112px; pointer-events: none; }
@@ -1134,8 +1222,8 @@ export default {
 .baifo-overlay img { width: 250px; height: 366px; }
 .prayer-flower-wall { position: absolute; z-index: 0; left: 0; right: 0; top: 0; bottom: 0; background: url('~@/modules/space/components/sacrifice/images/generated/memorial-flower-wall.webp') center top / 100% auto no-repeat; opacity: .95; filter: drop-shadow(0 10px 12px rgba(24, 10, 3, .28)); pointer-events: none; }
 .prayer-hua-box { position: absolute; top: 46%; left: 0; right: 0; display: flex; flex-direction: row; justify-content: center; }
-.prayer-hua { display: block; width: 15vw; max-width: 70px; height: 15vw; max-height: 70px; background: url('~@/modules/space/components/sacrifice/images/item_hua_quan.png') center / 100% 100% no-repeat; }
-.danmaku-stage { position: absolute; z-index: 0; left: 8px; right: 8px; top: 54%; height: 88px; overflow: hidden; pointer-events: none; }
+.prayer-hua { display: block; width: 15vw; max-width: 70px; height: 15vw; max-height: 70px; background: url('~@/modules/space/components/sacrifice/images/item_hua_01.png') center / 100% 100% no-repeat; }
+.danmaku-stage { position: absolute; z-index: 9999; left: 8px; right: 8px; top: 54%; height: 88px; overflow: hidden; pointer-events: none; }
 .danmaku-item { position: absolute; left: 100%; max-width: 90%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 4px 12px; border: 1px solid rgba(222, 164, 84, .3); border-radius: 14px; background: rgba(32, 20, 10, .6); color: #f4e2c6; font-size: 12px; line-height: 18px; text-shadow: 0 1px 3px #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); animation-name: danmaku-float; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
 @keyframes danmaku-float { from { transform: translateX(0); } to { transform: translateX(~"calc(-100vw - 100%)"); } }
 @keyframes prayer-halo-pulse { 0%, 100% { opacity: .72; transform: scale(.94); } 50% { opacity: 1; transform: scale(1.04); } }
@@ -1150,7 +1238,7 @@ export default {
 }
 .prayer-tools { position: absolute; z-index: 3; right: 10px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; display: flex; flex-direction: column; gap: 10px; background: transparent; }
 .tool-button { width: 44px; height: 44px; border: 0; }
-.offering-actions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: ~"max(8px, env(safe-area-inset-bottom))"; display: grid; grid-template-columns: ~"repeat(5, minmax(0, 1fr))"; gap: 4px; }
+.offering-actions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: ~"max(8px, env(safe-area-inset-bottom))"; display: grid; grid-template-columns: ~"repeat(4, minmax(0, 1fr))"; gap: 4px; }
 .offering-actions button { min-width: 0; min-height: 46px; padding: 0 4px; border: 0; background: #c98934; color: #fff; font-size: 16px; font-weight: 600; }
 .offering-actions button:disabled { opacity: .48; cursor: default; }
 

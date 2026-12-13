@@ -1,5 +1,6 @@
 <template>
   <div class="charge-logs-container">
+    <page-header :title="$t('充值和扣费记录')"></page-header>
     <template v-if="noData">
       <no-data></no-data>
     </template>
@@ -44,11 +45,13 @@
 
   const LIMIT = 20
   import NoData from '@/modules/widget/space/NoData'
+  import PageHeader from '@/modules/widget/PageHeader'
 
     export default {
       name: "Logs",
       components:{
-        NoData
+        NoData,
+        PageHeader
       },
       data(){
         return{
@@ -59,9 +62,9 @@
         }
       },
       computed:{
-        // 全局开关：关闭后记录里不展示云币
+        // 账号设置页商城开启后，记录里也要展示云币
         supportPoint(){
-          return !!config_server.supportPoint
+          return !!config_server.supportPoint || !!config_server.supportUserCenterMall
         },
         finishedText(){
           let result = ''
@@ -119,9 +122,12 @@
   @import "~@/config/config.less";
   .charge-logs-container{
     height: 100%;
+    display: flex;
+    flex-direction: column;
     background: @BG_WHITE;
     .log-list{
-      height: 100%;
+      flex: 1;
+      min-height: 0;
       overflow-y: scroll;
       .list-cell{
         .item-content{

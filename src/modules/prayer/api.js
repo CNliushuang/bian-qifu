@@ -19,5 +19,8 @@ export default {
   },
   createAction (id, data) {
     return $axios.post(`/prayer/spaces/${id}/actions`, data).then(response => response.data)
+  },
+  buy (spaceId, productId, data) {
+    return $axios.post(`/prayer/spaces/${spaceId}/buy`, Object.assign({ productId }, data || {})).then(response => response.data)
   }
 }

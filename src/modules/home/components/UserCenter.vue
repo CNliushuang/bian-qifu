@@ -74,6 +74,9 @@
             <van-button size="small" class="charge-btn" @click="charge">{{ $t('充值（1 元 = 10 云币）') }}</van-button>
           </div>
         </van-cell>
+        <van-cell class="debug-charge-cell" :is-link="true" @click.stop="debugCharge">
+          <span>{{ $t('充值10000点') }}</span>
+        </van-cell>
         <van-cell class="product-cell" v-for="product in mallProducts" :key="product.id">
           <div class="product-top">
             <span>{{ $t(product.name) }}</span>
@@ -158,13 +161,14 @@ export default {
       isModifyName:false,
       showLanguageSheet: false,
       showSpaceSheet: false,
-      // 账号设置页商城：与馆内商城共用 /products 与 /buy，用当前祈福对象作为 spaceId
+      // 账号设置页商城：商品列表共用 /products，购买走祈福独立接口 /prayer/spaces/{spaceId}/buy
       mallSpaces: [],
       mallSpace: null,
       mallSpaceId: '',
       products_list: [],
       mallProducts: [],
       mallBusy: false,
+      debugCharging: false,
       iconMoney:'https://static-app01.yugusoft.com/bian/money.png',
       // 会员开通/恢复购买过程中的 loading 态：点击按钮到后端校验发货结束期间为 true，
       // 既驱动按钮 loading 防重复点击，也由 verifyAndDeliver 用来显示页面级 Toast.loading 遮罩
@@ -263,10 +267,27 @@ export default {
     charge(){
       Link(`/store/charge`)
     },
-    updateInfo(point){
-      let user = this.user
-      user.point += point
-      this.updateUserInfo(user)
+    debugCharge(){
+      if (this.debugCharging || !this.user || !this.user.id) return
+      this.debugCharging = true
+      $API.user.systemCharge({ userId: this.user.id, point: 10000 }, () => {
+        this.debugCharging = false
+        this.$toast && this.$toast(t('充值成功'))
+        this.refreshUserInfo()
+      }, () => {
+        this.debugCharging = false
+        this.$toast && this.$toast(t('操作失败，请稍后重试'))
+      })
+    },
+    refreshUserInfo(){
+      $API.user.fetchMyInfo({}, user => {
+        if (!user) return
+        this.updateUserInfo(Object.assign({}, this.user, {
+          point: user.point,
+          vip: user.vip,
+          vipEndDate: user.vipEndDate
+        }))
+      }, () => {})
     },
     loadUserMall(){
       if (!this.showUserMall) return
@@ -337,7 +358,6 @@ export default {
       ;[
         ['package-gua-guo', '瓜果贡品（7 天）', 9],
         ['package-jiu-xi', '酒席（7 天）', 50],
-        ['package-hua-quan', '花圈装饰（永久）', 60],
         ['package-xiang-zhu', '香烛长燃（1 年）', 660],
         ['item-zhang-min-ding', '长明灯（永久，每次添加两盏，可多次）', 999]
       ].forEach(item => {
@@ -359,18 +379,25 @@ export default {
         return
       }
       this.mallBusy = true
-      $API.space.buy({ productId: product.id, spaceId: this.mallSpaceId }, () => {
+      PrayerApi.buy(this.mallSpaceId, product.id).then(rsp => {
         this.mallBusy = false
-        if (isVip){
-          this.$toast && this.$toast(t('已祭奠{0}', { 0: t(product.name) }))
-        }else{
-          this.$toast && this.$toast(t('已购买{0} 扣除{1}云币', { 0: t(product.name), 1: product.point }))
-          this.updateInfo(-point)
+        if (rsp && (rsp.error || rsp.errorCode)){
+          this.$toast && this.$toast(t(rsp.error || '购买失败，请稍后重试'))
+          return
         }
+        const free = !!(rsp && rsp.free)
+        const price = rsp && rsp.price !== undefined ? Number(rsp.price) : (free ? 0 : point)
+        if (price > 0){
+          this.$toast && this.$toast(t('已购买{0} 扣除{1}云币', { 0: t(product.name), 1: price }))
+        }else{
+          this.$toast && this.$toast(t('已祭奠{0}', { 0: t(product.name) }))
+        }
+        this.refreshUserInfo()
         eventHub.$emit(constant.EVENT_BUY_PRODUCT_SUCCESS, { id: product.id })
-      }, () => {
+      }).catch(error => {
         this.mallBusy = false
-        this.$toast && this.$toast(t('购买失败，请稍后重试'))
+        const msg = error && error.response && error.response.data && error.response.data.error
+        this.$toast && this.$toast(t(msg || '购买失败，请稍后重试'))
       })
     },
     afterSelectPhoto(photo,detail){
@@ -449,7 +476,7 @@ export default {
       })
     },
     registerEvent(){
-      eventHub.$on(constant.EVENT_PAY_SUCCESS,this.updateInfo)
+      eventHub.$on(constant.EVENT_PAY_SUCCESS,this.refreshUserInfo)
       eventHub.$on(constant.EVENT_IMAGE_CROP_COMPLETE,this.updateAvatarData)
     },
     goViewMyOrder(){
@@ -606,6 +633,7 @@ export default {
     // 先用缓存的真价兜底，再只读刷新一次真价（不初始化内购、不会自动发起购买）
     this.vipPriceText = this.readCachedVipPrice()
     this.loadVipPriceOnly()
+    this.refreshUserInfo()
     this.loadUserMall()
     this.registerEvent()
     // 上次付款后没 finish 的交易，进本页时自动补一次校验发货
@@ -616,7 +644,7 @@ export default {
   mounted () {
   },
   beforeDestroy(){
-    eventHub.$off(constant.EVENT_PAY_SUCCESS,this.updateInfo)
+    eventHub.$off(constant.EVENT_PAY_SUCCESS,this.refreshUserInfo)
     eventHub.$off(constant.EVENT_IMAGE_CROP_COMPLETE,this.updateAvatarData)
     iap.setApprovedHandler(null)
   }

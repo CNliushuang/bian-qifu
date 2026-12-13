@@ -27,22 +27,24 @@ export const offerings = {
   fruit: require('@/modules/space/components/sacrifice/worship/assets/offerings/fruit-platter.webp'),
   // 香炉、香支、烛体全部复用纪念馆祭拜页（bian-mobile）的素材
   burner: require('@/modules/space/components/sacrifice/images/generated/memorial-incense-burner.webp'),
-  lamp: require('@/modules/space/components/sacrifice/worship/assets/offerings/lotus-lamp.webp'),
+  lamp: require('@/modules/space/components/sacrifice/images/chang_min_deng_02.png'),
   incense: require('@/modules/space/components/sacrifice/images/item_xiang_parallel_green.png'),
   candle: require('@/modules/space/components/sacrifice/images/generated/memorial-candle-tall-unlit.webp')
 }
 
+const flowerImage = require('@/modules/space/components/sacrifice/images/item_hua_01.png')
+
 export const flowerOptions = [
-  { id: 'rose', label: '玫瑰花束', image: require('@/modules/prayer/assets/flowers/rose.webp') },
-  { id: 'tulip', label: '郁金香花束', image: require('@/modules/prayer/assets/flowers/tulip.webp') },
-  { id: 'sunflower', label: '向日葵花束', image: require('@/modules/prayer/assets/flowers/sunflower.webp') },
-  { id: 'peony', label: '牡丹花束', image: require('@/modules/prayer/assets/flowers/peony.webp') },
-  { id: 'lily', label: '百合花束', image: require('@/modules/prayer/assets/flowers/lily.webp') },
-  { id: 'gerbera', label: '非洲菊花束', image: require('@/modules/prayer/assets/flowers/gerbera.webp') },
-  { id: 'hydrangea', label: '绣球花束', image: require('@/modules/prayer/assets/flowers/hydrangea.webp') },
-  { id: 'carnation', label: '康乃馨花束', image: require('@/modules/prayer/assets/flowers/carnation.webp') },
-  { id: 'orchid', label: '兰花花束', image: require('@/modules/prayer/assets/flowers/orchid.webp') },
-  { id: 'chrysanthemum', label: '菊花花束', image: require('@/modules/prayer/assets/flowers/chrysanthemum.webp') }
+  { id: 'rose', label: '玫瑰花束', image: flowerImage },
+  { id: 'tulip', label: '郁金香花束', image: flowerImage },
+  { id: 'sunflower', label: '向日葵花束', image: flowerImage },
+  { id: 'peony', label: '牡丹花束', image: flowerImage },
+  { id: 'lily', label: '百合花束', image: flowerImage },
+  { id: 'gerbera', label: '非洲菊花束', image: flowerImage },
+  { id: 'hydrangea', label: '绣球花束', image: flowerImage },
+  { id: 'carnation', label: '康乃馨花束', image: flowerImage },
+  { id: 'orchid', label: '兰花花束', image: flowerImage },
+  { id: 'chrysanthemum', label: '菊花花束', image: flowerImage }
 ]
 
 export const foodOfferingCategories = [

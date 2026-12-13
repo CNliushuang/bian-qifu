@@ -190,9 +190,13 @@ Vue.mixin({
     },
   },
   methods: {
-    tryHandleBgm(space){
+    tryHandleBgm(space, options){
       this.initBgm(space)
-      this.tryAutoPlay()
+      if (options && options.force){
+        this.playBgm(0)
+      }else{
+        this.tryAutoPlay()
+      }
     },
     tryAutoPlay(){
       //判断选定的是否开启自动播放音频
