@@ -18,9 +18,9 @@ export const objects = [
 ]
 
 export const tablets = {
-  rosewood: require('@/modules/space/components/sacrifice/worship/assets/牌位/红木牌位.webp'),
-  plain: require('@/modules/space/components/sacrifice/worship/assets/牌位/普通牌位.webp'),
-  carved: require('@/modules/space/components/sacrifice/worship/assets/牌位/雕花红木牌位.webp')
+  rosewood: require('@/modules/prayer/assets/tablets/rosewood.png'),
+  plain: require('@/modules/prayer/assets/tablets/plain.png'),
+  carved: require('@/modules/prayer/assets/tablets/carved-rosewood.png')
 }
 
 export const offerings = {

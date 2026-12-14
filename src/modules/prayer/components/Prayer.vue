@@ -109,12 +109,10 @@
           <img class="eternal-lamp" :src="offerings.lamp" :alt="$t('长明灯')" />
           <span class="flame-anchor lamp-flame"></span>
         </span>
-        <template v-if="offered.CANDLE">
-          <div class="candle-wrap" role="img" :aria-label="$t('蜡烛')" :style="{ backgroundImage: 'url(' + offerings.candle + ')' }">
-            <span id="prayer-flame-1" class="flame-anchor"></span>
-          </div>
-        </template>
-        <div v-if="offered.INCENSE" class="incense-group">
+        <div class="candle-wrap" role="img" :aria-label="$t('蜡烛')" :style="{ backgroundImage: 'url(' + offerings.candle + ')' }">
+          <span v-if="offered.CANDLE" id="prayer-flame-1" class="flame-anchor"></span>
+        </div>
+        <div class="incense-group">
           <div
             class="burner-offering"
             role="img"
@@ -122,23 +120,20 @@
             :style="{ backgroundImage: 'url(' + offerings.burner + ')' }"
           ></div>
           <div
-            v-show="incenseLit && showIncense"
             class="incense-sticks"
             role="img"
             :aria-label="$t('香')"
             :style="{ backgroundImage: 'url(' + offerings.incense + ')' }"
           ></div>
-          <div v-show="incenseLit && showIncense && showIncenseSmoke" class="incense-smoke-layer" aria-hidden="true">
+          <div v-show="offered.INCENSE && showIncenseSmoke" class="incense-smoke-layer" aria-hidden="true">
             <canvas ref="incenseSmokeCanvas0" class="incense-smoke-canvas incense-smoke-0"></canvas>
             <canvas ref="incenseSmokeCanvas1" class="incense-smoke-canvas incense-smoke-1"></canvas>
             <canvas ref="incenseSmokeCanvas2" class="incense-smoke-canvas incense-smoke-2"></canvas>
           </div>
         </div>
-        <template v-if="offered.CANDLE">
-          <div class="candle-wrap" role="img" :aria-label="$t('蜡烛')" :style="{ backgroundImage: 'url(' + offerings.candle + ')' }">
-            <span id="prayer-flame-2" class="flame-anchor"></span>
-          </div>
-        </template>
+        <div class="candle-wrap" role="img" :aria-label="$t('蜡烛')" :style="{ backgroundImage: 'url(' + offerings.candle + ')' }">
+          <span v-if="offered.CANDLE" id="prayer-flame-2" class="flame-anchor"></span>
+        </div>
         <span v-for="lamp in lampLayout.firstRight" :key="'lamp-right-' + lamp" class="lamp-wrap">
           <img class="eternal-lamp" :src="offerings.lamp" :alt="$t('长明灯')" />
           <span class="flame-anchor lamp-flame"></span>
@@ -496,11 +491,20 @@ export default {
     actionTitle () {
       return this.$t(this.actionButtons.find(item => item.id === this.selectedAction).label)
     },
-    // 已供过的类型（按祈福记录），供品展示完全由记录驱动
+    // 仍在有效期内的祈福记录（无 endDate 的历史记录按未过期处理，避免老数据突然消失）
+    activeRecords () {
+      const now = Date.now()
+      return this.actionRecords.filter(record => {
+        if (!record) return false
+        if (!record.endDate) return true
+        const time = new Date(record.endDate).getTime()
+        return !isNaN(time) && time > now
+      })
+    },
+    // 已供过且仍在有效期的类型；香/烛容器常驻，这里只表示是否处于点燃状态
     offered () {
       const result = {}
-      this.actionRecords.forEach(record => {
-        if (!record) return
+      this.activeRecords.forEach(record => {
         if (record.productId === 'item-zhang-min-ding' || record.actionType === 'LAMP') {
           result.LAMP = true
           return
@@ -511,7 +515,7 @@ export default {
     },
     offeringItems () {
       const items = []
-      this.actionRecords.forEach(record => {
+      this.activeRecords.forEach(record => {
         if (record.actionType === 'FLOWER') {
           const flower = this.flowerOptions.find(item => item.id === record.flowerId)
           if (flower) {
@@ -558,10 +562,11 @@ export default {
       return this.stageOfferings.length > 0
     },
     hasRitual () {
-      return ['INCENSE', 'CANDLE'].some(action => this.offered[action]) || this.eternalLampCount > 0
+      // 香炉与蜡烛容器常驻，只有点燃/熄灭状态由 offered 区分
+      return !!this.currentSpace
     },
     eternalLampCount () {
-      const purchases = this.actionRecords.filter(record => record && (record.productId === 'item-zhang-min-ding' || record.actionType === 'LAMP')).length
+      const purchases = this.activeRecords.filter(record => record && (record.productId === 'item-zhang-min-ding' || record.actionType === 'LAMP')).length
       return Math.min(purchases * 2, 12)
     },
     lampLayout () {
@@ -603,6 +608,14 @@ export default {
     }
   },
   watch: {
+    'offered.CANDLE' () {
+      // 有效期变化导致烛火点燃/熄灭时，重建火焰层
+      this.$nextTick(this.syncFlames)
+    },
+    'offered.INCENSE' () {
+      // 有效期变化导致香点燃/熄灭时，重建烟雾层
+      this.$nextTick(this.syncEffects)
+    },
     '$route.params.id' (id) {
       if (id && id !== 'preview' && !this.preview) this.loadRouteSpace(id)
     },
@@ -694,7 +707,7 @@ export default {
       }).then(records => {
         if (!Array.isArray(records)) return
         this.actionRecords = records
-        this.incenseLit = records.some(record => record && record.actionType === 'INCENSE')
+        this.incenseLit = this.activeRecords.some(record => record.actionType === 'INCENSE')
         this.showIncense = this.incenseLit
         this.$nextTick(this.syncEffects)
       }).catch(() => {})
@@ -725,7 +738,7 @@ export default {
         return
       }
       this.actionRecords = await PrayerApi.listActions(spaceId)
-      this.incenseLit = this.actionRecords.some(record => record.actionType === 'INCENSE')
+      this.incenseLit = this.activeRecords.some(record => record.actionType === 'INCENSE')
       this.showIncense = this.incenseLit
       this.syncEffects()
     },
@@ -738,7 +751,7 @@ export default {
     },
     initIncenseSmoke () {
       this.destroyIncenseSmoke()
-      if (!this.incenseLit || !this.showIncense || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      if (!this.offered.INCENSE || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
         this.showIncenseSmoke = false
         return
       }
@@ -1107,7 +1120,7 @@ export default {
     loadPreviewRecords (spaceId) {
       const key = this.previewRecordsKey(spaceId || (this.currentSpace && this.currentSpace.id) || 'default')
       try { this.actionRecords = JSON.parse(localStorage.getItem(key) || '[]') } catch (error) { this.actionRecords = [] }
-      this.incenseLit = this.actionRecords.some(record => record.actionType === 'INCENSE')
+      this.incenseLit = this.activeRecords.some(record => record.actionType === 'INCENSE')
       this.showIncense = this.incenseLit
       this.syncEffects()
     },
