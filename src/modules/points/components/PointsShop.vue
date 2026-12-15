@@ -39,6 +39,18 @@
         </div>
         <div v-if="!logs.length" class="empty">{{ $t('暂无点数流水') }}</div>
       </div>
+
+      <!-- iOS 审核合规：App 内必须能访问隐私政策与用户协议（暂用彼岸思念文档，后续替换链接即可） -->
+      <div class="legal-card">
+        <div class="legal-row" @click="goPrivacy">
+          <span>{{ $t('隐私政策') }}</span>
+          <i>›</i>
+        </div>
+        <div class="legal-row" @click="goTerms">
+          <span>{{ $t('用户协议') }}</span>
+          <i>›</i>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -47,6 +59,7 @@
 import PageHeader from '@/modules/widget/PageHeader'
 import { isNative } from '@/native/platform'
 import * as iap from '@/native/iap'
+import { openLegalDoc } from '@/config/utils'
 
 export default {
   name: 'PointsShop',
@@ -130,6 +143,12 @@ export default {
     switchTab (tab) {
       this.tab = tab
     },
+    goPrivacy () {
+      openLegalDoc('privacy', '隐私政策')
+    },
+    goTerms () {
+      openLegalDoc('agreement', '用户协议')
+    },
     formatTime (value) {
       if (!value) return ''
       const d = new Date(value)
@@ -159,4 +178,8 @@ export default {
 .record-row .plus { color: #8fd18b; }
 .record-row small { color: #8b7e6c; font-size: 11px; }
 .empty { padding: 24px 0; color: #8b7e6c; text-align: center; font-size: 13px; }
+.legal-card { margin-top: 24px; border: 1px solid rgba(193,144,81,.25); border-radius: 8px; background: rgba(255,255,255,.03); overflow: hidden; }
+.legal-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 13px; color: #d8b77f; }
+.legal-row + .legal-row { border-top: 1px solid rgba(193,144,81,.15); }
+.legal-row i { font-style: normal; color: #8b7e6c; font-size: 18px; }
 </style>

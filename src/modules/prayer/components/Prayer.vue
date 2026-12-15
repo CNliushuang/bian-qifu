@@ -1137,7 +1137,8 @@ export default {
       this.$toast(this.$t(fallbackKey))
     },
     openProfile () {
-      Link('/user_center')
+      // 从祈福场景「更多」进入时带上来源，账号设置页据此展示祭奠物品区块
+      Link('/user_center', { from: 'prayer' })
     },
     backFromPicker () {
       // 从首页「创建祈福」进来的：返回祈福馆列表；从祈福场景内进来的：退回场景

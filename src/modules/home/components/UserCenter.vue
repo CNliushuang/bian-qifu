@@ -26,57 +26,28 @@
         </div>
         <van-button size="small" class="logout-btn" @click="logout">{{ $t('退出登录') }}</van-button>
       </van-cell>
-      <!-- 尊贵会员：账号级订阅卡片。
-           user.vip=1 为已开通，vipEndDate 为到期时间（毫秒时间戳，iOS 订阅续期后后端更新） -->
-      <van-cell class="vip-card" :border="false">
-        <div class="vip-head">
-          <div class="vip-logo">VIP</div>
-          <div class="vip-info">
-            <div class="vip-title">
-              <span>{{ $t('尊贵会员') }}</span>
-              <span class="vip-state" :class="{'is-active': user.vip == 1}">{{ user.vip == 1 ? $t('已开通') : $t('未开通') }}</span>
-            </div>
-            <div class="vip-desc">
-              <template v-if="user.vip == 1 && user.vipEndDate">{{ $t('有效期至') }} {{ user.vipEndDate | timesToDate('yyyy-MM-dd') }}</template>
-              <template v-else-if="user.vip == 1">{{ $t('尊贵特权已生效，感谢支持') }}</template>
-              <template v-else>{{ $t('开通后可享专属纪念特权') }}</template>
-            </div>
-          </div>
-          <van-button v-if="user.vip != 1" round size="small" class="vip-btn" :loading="vipBusy" @click="buyVip">{{ $t('立即开通') }}</van-button>
+      <!-- 资产卡片：云币余额统一展示，充值入口只保留 iOS 内购 -->
+      <div class="asset-card">
+        <div class="asset-head">
+          <span class="asset-title">{{ $t('我的资产') }}</span>
+          <span class="asset-detail" @click="goPoints">{{ $t('点数明细') }} <i>›</i></span>
         </div>
-        <!-- 未开通：价格（最醒目）、权益说明、自动续订披露，与 store/Info.vue 保持同一套 3.1.2(c) 规范 -->
-        <!-- 不再按运行环境（是否原生 App）判断是否展示：账号设置里始终提供开通入口 -->
-        <template v-if="user.vip != 1">
-          <!-- 审核 3.1.2：明确披露订阅周期（长度） -->
-          <div class="vip-period">{{ $t('订阅周期：12 个月（1 年），到期自动续期') }}</div>
-          <div class="vip-price">
-            <span class="price-amount">{{ vipPriceText || '¥99' }}</span>
-            <span class="price-unit">{{ $t('/年') }}</span>
+        <div class="asset-body">
+          <div class="asset-item">
+            <div class="asset-label">{{ $t('云币余额') }}</div>
+            <div class="asset-value">{{ displayBalance }}</div>
+            <div class="asset-unit">{{ $t('云币') }}</div>
+            <van-button v-if="canBuyPoints" size="mini" round class="asset-btn" @click="buyPoints">{{ $t('充值祈福点数') }}</van-button>
+            <div v-if="pointsPriceText" class="asset-price">{{ pointsPriceText }}</div>
           </div>
-          <div class="vip-benefits">{{ $t('会员权益：纪念馆内全部祭奠物品（送花、瓜果贡品、酒席、花圈、长明灯等）免费无限使用，无广告打扰。') }}</div>
-          <div class="vip-benefits">{{ $t('会员还可直接使用祈福功能，不按单项收费。') }}</div>
-          <div class="vip-renew">{{ $t('订阅将自动续订，除非在当前周期结束前至少 24 小时于「设置 → Apple ID → 订阅」中取消。续订费用将从您的 iTunes 账户扣除，到期前不会涨价。') }}</div>
-          <!-- 审核 3.1.2：App 内必须提供「恢复购买」，换设备/重装后取回已购订阅 -->
-          <div class="vip-restore" @click="restorePurchases">{{ $t('恢复购买') }}</div>
-          <!-- 隐私政策 / 用户协议：不在此重复放置，统一走下方列表项（App 内打开官网页面，可返回） -->
-        </template>
-      </van-cell>
+        </div>
+      </div>
       <template v-if="showUserMall">
         <van-cell class="mall-title-cell" :border="false">
           <div class="mall-heading">
             <span>{{ $t('祭奠物品') }}</span>
             <span v-if="mallSpace" class="mall-space" @click="chooseMallSpace">{{ mallSpace.name }}</span>
           </div>
-        </van-cell>
-        <van-cell class="charge-cell">
-          <div class="charge-remain-wrapper">{{ $t('账号余额：') }}<span class="charge-remain">{{user.point }}</span>&nbsp;{{ $t('云币') }}</div>
-          <div class="charge-btn-wrapper">
-            <van-button size="small" class="charge-btn" @click="charge">{{ $t('充值（1 元 = 10 云币）') }}</van-button>
-          </div>
-        </van-cell>
-        <!-- 本地测试入口：直接给当前账号加 10000 点，不产生真实扣款 -->
-        <van-cell class="debug-charge-cell" :is-link="true" @click.stop="debugCharge">
-          <span>{{ $t('充值10000点') }}</span>
         </van-cell>
         <van-cell class="product-cell" v-for="product in mallProducts" :key="product.id">
           <div class="product-top">
@@ -88,31 +59,23 @@
           <span>{{ $t('充值和扣费记录') }}</span>
         </van-cell>
       </template>
-      <van-cell class="points-cell" :is-link="true" @click.stop="goPoints">
-        <span>{{ $t('祈福点数') }}</span>
-      </van-cell>
-      <!-- iOS 点数充值：消耗型内购，App Store 商品 ID com.yugusoft.bian.qifu.point_100 -->
-      <van-cell v-if="canBuyPoints" class="points-charge-cell" :is-link="true" @click.stop="buyPoints">
-        <span>{{ $t('充值祈福点数') }}</span>
-        <span class="points-charge-price">{{ pointsPriceText }}</span>
-      </van-cell>
       <van-cell class="account-cell" v-if="showOrder" @click="goViewMyOrder" :is-link="true">
         <span>{{ $t('我的订单') }}</span>
       </van-cell>
-      <!-- 语言切换 -->
-      <van-cell class="lang-cell" :is-link="true" @click="showLanguageSheet = true">
+      <!-- 语言切换：祈福场景「更多」进入时隐藏这组设置项 -->
+      <van-cell v-if="!fromPrayerScene" class="lang-cell" :is-link="true" @click="showLanguageSheet = true">
         <span class="lang-title">{{ $t('语言') }}</span>
         <span class="lang-current">{{ currentLanguageName }}</span>
       </van-cell>
       <!-- 上架必填：App 内必须能访问隐私政策与用户协议（App 内打开官网页面，可返回） -->
-      <van-cell class="doc-cell" @click="goPrivacy" :is-link="true">
+      <van-cell v-if="!fromPrayerScene" class="doc-cell" @click="goPrivacy" :is-link="true">
         <span>{{ $t('隐私政策') }}</span>
       </van-cell>
-      <van-cell class="doc-cell" @click="goTerms" :is-link="true">
+      <van-cell v-if="!fromPrayerScene" class="doc-cell" @click="goTerms" :is-link="true">
         <span>{{ $t('用户协议') }}</span>
       </van-cell>
-      <!-- 审核 5.1.1(v)：App 内必须提供注销账号入口 -->
-      <van-cell class="delete-cell">
+      <!-- 审核 5.1.1(v)：App 内必须提供注销账号入口；祈福场景「更多」进入时隐藏 -->
+      <van-cell v-if="!fromPrayerScene" class="delete-cell">
         <div class="delete-btn" @click="goDeleteAccount">{{ $t('注销账号') }}</div>
       </van-cell>
     </div>
@@ -177,8 +140,8 @@ export default {
       // 点数充值（消耗型内购）：busy 防重复点击，price 取 App Store 本地化价格
       pointsBusy: false,
       pointsPriceText: '',
-      // 本地测试加点按钮的防重复点击状态
-      debugCharging: false,
+      // 资产卡片展示的祈福点数余额（来自 /qifu/points/wallet）
+      pointBalance: 0,
       iconMoney:'https://static-app01.yugusoft.com/bian/money.png',
       // 会员开通/恢复购买过程中的 loading 态：点击按钮到后端校验发货结束期间为 true，
       // 既驱动按钮 loading 防重复点击，也由 verifyAndDeliver 用来显示页面级 Toast.loading 遮罩
@@ -198,12 +161,20 @@ export default {
     supportPoint(){
       return !!config_server.supportPoint
     },
+    // 只有从祈福场景「更多」进入才展示祭奠物品区块；主菜单「个人信息」入口不带该参数
+    fromPrayerScene(){
+      return this.$route.query.from === 'prayer'
+    },
     showUserMall(){
-      return !!config_server.supportUserCenterMall && this.supportPay
+      return this.fromPrayerScene && !!config_server.supportUserCenterMall && this.supportPay
     },
     // 点数充值走 Apple 消耗型内购，只在原生 App 内提供
     canBuyPoints(){
       return isNative()
+    },
+    // 云币余额：优先取祈福钱包（与内购充值同一套数据），失败时回退到账号余额
+    displayBalance(){
+      return Number(this.pointBalance) || Number(this.user && this.user.point) || 0
     },
     mallSpaceActions(){
       return this.mallSpaces.map(item => ({ name: item.name || String(item.id), id: item.id }))
@@ -278,21 +249,14 @@ export default {
         Link('/login')
       }).catch(() => {})
     },
-    charge(){
-      Link(`/store/charge`)
-    },
-    // 本地测试：直接调后端调试接口给当前账号加 10000 点（不产生真实扣款）
-    debugCharge(){
-      if (this.debugCharging || !this.user || !this.user.id) return
-      this.debugCharging = true
-      $API.user.systemCharge({ userId: this.user.id, point: 10000 }, () => {
-        this.debugCharging = false
-        this.$toast && this.$toast(t('充值成功'))
-        this.refreshUserInfo()
-      }, () => {
-        this.debugCharging = false
-        this.$toast && this.$toast(t('操作失败，请稍后重试'))
-      })
+    // 祈福点数余额：失败时静默归零，不影响页面其它信息
+    async loadPointBalance(){
+      try {
+        const rsp = await $API.points.wallet()
+        this.pointBalance = (rsp && Number(rsp.point)) || 0
+      } catch (e) {
+        this.pointBalance = 0
+      }
     },
     // ============ 祈福点数充值：App Store 消耗型内购（参照 PointsShop.vue） ============
     // 流程：拉起 StoreKit 支付 -> 拿 transactionId -> 后端 /qifu/points/verify 核实发货
@@ -335,6 +299,7 @@ export default {
         iap.finish(transactionId)
         this.$toast && this.$toast(t('充值成功'))
         this.refreshUserInfo()
+        this.loadPointBalance()
       } catch (e) {
         console.log('verify points error:', e)
         this.$toast && this.$toast(t('点数充值失败'))
@@ -702,6 +667,7 @@ export default {
     this.vipPriceText = this.readCachedVipPrice()
     this.loadVipPriceOnly()
     this.loadPointsPrice()
+    this.loadPointBalance()
     this.refreshUserInfo()
     this.loadUserMall()
     this.registerEvent()
@@ -899,29 +865,74 @@ export default {
         color: #d43c33;
         border: 1px solid #d43c33;
       }
-      .charge-cell{
-        /deep/.van-cell__value{
-          flex-wrap: wrap;
+      /* 顶部资产卡片：云币余额 + 祈福点数合并展示 */
+      .asset-card{
+        margin: 12px;
+        padding: 16px 16px 14px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #5a3c1c 0%, #2e1f10 100%);
+        box-shadow: 0 4px 16px rgba(69, 45, 18, 0.24);
+        color: @FONT_WHITE_COLOR;
+        .asset-head{
+          display: flex;
+          align-items: center;
           justify-content: space-between;
+          margin-bottom: 14px;
         }
-        .charge-remain-wrapper{
-          flex-shrink: 0;
+        .asset-title{
+          font-size: 15px;
+          font-weight: 600;
+          color: #f4dfb6;
         }
-        .charge-btn-wrapper{
-          flex-shrink: 0;
-          .charge-btn{
-            color: @FONT_WHITE_COLOR;
-            background: @SECOND_THEME_COLOR;
+        .asset-detail{
+          font-size: 12px;
+          color: #e3c58c;
+          i{
+            font-style: normal;
+            font-size: 16px;
+            margin-left: 2px;
           }
         }
-      }
-      /* 点数充值：右侧展示 App Store 本地化价格（如 ¥6.00） */
-      .points-charge-cell{
-        .points-charge-price{
-          margin-left: auto;
-          margin-right: 4px;
-          font-size: 14px;
-          color: @SECOND_THEME_COLOR;
+        .asset-body{
+          display: flex;
+          align-items: stretch;
+        }
+        .asset-item{
+          flex: 1;
+          min-width: 0;
+          text-align: center;
+        }
+        .asset-split{
+          width: 1px;
+          margin: 4px 8px;
+          background: rgba(255, 255, 255, 0.16);
+        }
+        .asset-label{
+          font-size: 12px;
+          color: rgba(255, 255, 255, 0.72);
+        }
+        .asset-value{
+          margin-top: 2px;
+          font-size: 26px;
+          font-weight: 700;
+          line-height: 1.25;
+          color: @FONT_WHITE_COLOR;
+        }
+        .asset-unit{
+          font-size: 11px;
+          color: rgba(255, 255, 255, 0.6);
+        }
+        .asset-btn{
+          margin-top: 10px;
+          padding: 0 14px;
+          color: #4a3218;
+          background: #f0d49a;
+          border: none;
+        }
+        .asset-price{
+          margin-top: 6px;
+          font-size: 11px;
+          color: #e3c58c;
         }
       }
       .mall-title-cell{
