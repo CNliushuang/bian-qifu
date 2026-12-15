@@ -26,7 +26,7 @@
         </div>
         <van-button size="small" class="logout-btn" @click="logout">{{ $t('退出登录') }}</van-button>
       </van-cell>
-      <!-- 资产卡片：云币余额统一展示，充值入口只保留 iOS 内购 -->
+      <!-- 资产卡片：云币余额统一展示，充值按钮跳转云币明细页 -->
       <div class="asset-card">
         <div class="asset-head">
           <span class="asset-title">{{ $t('我的资产') }}</span>
@@ -37,8 +37,7 @@
             <div class="asset-label">{{ $t('云币余额') }}</div>
             <div class="asset-value">{{ displayBalance }}</div>
             <div class="asset-unit">{{ $t('云币') }}</div>
-            <van-button v-if="canBuyPoints" size="mini" round class="asset-btn" @click="buyPoints">{{ $t('充值祈福点数') }}</van-button>
-            <div v-if="pointsPriceText" class="asset-price">{{ pointsPriceText }}</div>
+            <van-button size="mini" round class="asset-btn" @click="goPoints">{{ $t('充值祈福点数') }}</van-button>
           </div>
         </div>
       </div>
