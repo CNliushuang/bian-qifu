@@ -208,7 +208,10 @@
           <div v-if="ancestorSpaces.length === 0" class="empty-tablets">{{ $t('尚未创建先辈牌位') }}</div>
         </template>
       </div>
-      <div class="subpage-bottom"><button type="button" class="secondary-button" @click="mode = 'scene'">{{ $t('返回祈福') }}</button></div>
+      <div class="subpage-bottom">
+        <button type="button" class="secondary-button" @click="mode = 'scene'">{{ $t('返回祈福') }}</button>
+        <button v-if="currentSpace && !preview" type="button" class="delete-button" :disabled="deletingSpace" @click="confirmDeleteSpace">{{ $t('删除当前祈福对象') }}</button>
+      </div>
     </section>
 
     <section v-else class="prayer-subpage create-subpage">
@@ -262,7 +265,7 @@
           </div>
         </div>
       </div>
-      <div class="subpage-bottom"><button type="button" class="primary-button" :disabled="savingSpace || !canSaveAncestor" @click="saveAncestor">{{ savingSpace ? $t('正在保存…') : $t('保存并进入祈福') }}</button></div>
+      <div class="subpage-bottom"><button type="button" class="primary-button" :disabled="savingSpace" @click="saveAncestor">{{ savingSpace ? $t('正在保存…') : $t('保存并进入祈福') }}</button></div>
     </section>
 
     <van-popup v-model="showActionDialog" get-container="body" position="bottom" round close-on-popstate class="prayer-action-sheet" :aria-label="$t('祈愿留言')">
@@ -319,6 +322,17 @@
     >
       <p class="disclaimer-text">{{ $t('祈福免责声明') }}</p>
     </van-dialog>
+
+    <van-dialog
+      v-model="showDeleteDialog"
+      show-cancel-button
+      :confirm-button-text="$t('删除')"
+      :cancel-button-text="$t('取消')"
+      class="prayer-delete-dialog"
+      @confirm="deleteCurrentSpace"
+    >
+      <p class="delete-confirm-text">{{ $t('删除当前祈福对象后不可恢复，确定删除吗？') }}</p>
+    </van-dialog>
   </main>
 </template>
 
@@ -369,7 +383,8 @@ export default {
       mode: 'scene',
       presetBgm: [
         { key: 'prayer_buddhist', name: '佛教祈福背景音乐', author: '祈福', url: '/static/audio/fojiao.m4a' },
-        { key: 'prayer_taoist', name: '道教祈福背景音乐', author: '祈福', url: '/static/audio/daojiao.m4a' }
+        { key: 'prayer_taoist', name: '道教祈福背景音乐', author: '祈福', url: '/static/audio/daojiao.m4a' },
+        { key: 'prayer_ancestor', name: '先辈祈福背景音乐', author: '祈福', url: 'https://static-app01.yugusoft.com/bian/zangli.mp3' }
       ],
       currentBgmKey: '',
       categories,
@@ -405,6 +420,8 @@ export default {
       showActionDialog: false,
       showHistory: false,
       showDisclaimer: false,
+      showDeleteDialog: false,
+      deletingSpace: false,
       wishContent: '',
       visibility: 'PRIVATE',   // 固定私语，不展示留言/私语选择
       selectedAction: 'INCENSE',
@@ -649,6 +666,8 @@ export default {
     eventHub.$on(constant.EVENT_BUY_PRODUCT_SUCCESS, this.onBuyProductSuccess)
   },
   beforeDestroy () {
+    // 退出/删除祈福馆（返回列表、跳其他页等）时停止背景音乐，避免声音残留
+    this.stopBgm(true)
     eventHub.$off(constant.EVENT_BUY_PRODUCT_SUCCESS, this.onBuyProductSuccess)
     clearTimeout(this._baifoTimer)
     Object.keys(this._offeringAnimationTimers || {}).forEach(id => clearTimeout(this._offeringAnimationTimers[id]))
@@ -885,7 +904,11 @@ export default {
       }
     },
     async saveAncestor () {
-      if (!this.canSaveAncestor || this.savingSpace) return
+      if (this.savingSpace) return
+      if (!this.canSaveAncestor) {
+        this.$toast(this.$t(this.formType === 'TEXT' ? '请先填写牌位文字' : '请先填写先辈姓名'))
+        return
+      }
       const payload = {
         prayerCategory: 'ANCESTOR',
         formType: this.formType,
@@ -1133,6 +1156,37 @@ export default {
         this.mode = 'picker'
       }
     },
+    confirmDeleteSpace () {
+      if (!this.currentSpace || this.preview || this.deletingSpace) return
+      this.showDeleteDialog = true
+    },
+    async deleteCurrentSpace () {
+      const space = this.currentSpace
+      if (!space || !space.id || this.preview || this.deletingSpace) return
+      this.deletingSpace = true
+      try {
+        await PrayerApi.deleteSpace(space.id)
+        this.spaces = this.spaces.filter(item => String(item.id) !== String(space.id))
+        try { localStorage.removeItem(this.storageKey) } catch (error) {}
+        this.currentSpace = null
+        this.actionRecords = []
+        this.incenseLit = false
+        this.showIncense = false
+        this.showBaifo = false
+        clearTimeout(this._baifoTimer)
+        this.destroyFlames()
+        this.destroyIncenseSmoke()
+        this.destroyAtmosphere()
+        this.$toast(this.$t('删除成功'))
+        this.stopBgm(true)
+        eventHub.$emit(constant.EVENT_DELETE_SPACE_SUCCESS, space.id)
+        this.$router.replace('/list')
+      } catch (error) {
+        this.handlePrayerError(error, '删除失败，请稍后重试')
+      } finally {
+        this.deletingSpace = false
+      }
+    },
     handlePrayerError (error, fallbackKey) {
       this.$toast(this.$t(fallbackKey))
     },
@@ -1142,6 +1196,7 @@ export default {
     backFromPicker () {
       // 从首页「创建祈福」进来的：返回祈福馆列表；从祈福场景内进来的：退回场景
       if (this.pickerFromList){
+        this.stopBgm(true)
         this.$router.replace('/list')
         return
       }
@@ -1153,10 +1208,12 @@ export default {
         return
       }
       if (this.preview) {
+        this.stopBgm(true)
         this.$router.replace('/space/sacrifice/preview')
         return
       }
       // 返回祈福馆列表页（/list 已改为展示用户创建的祈福馆）
+      this.stopBgm(true)
       this.$router.replace('/list')
     }
   }
@@ -1277,10 +1334,14 @@ export default {
 .create-mark { flex: 0 0 44px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #865d2b; color: white; font-size: 20px; }
 .empty-tablets { padding: 22px 10px; color: #a79b89; font-size: 14px; text-align: center; }
 .subpage-bottom { flex: 0 0 auto; padding: 10px 16px; padding-bottom: ~"max(14px, env(safe-area-inset-bottom))"; border-top: 1px solid rgba(193, 144, 81, .2); background: rgba(8, 7, 6, .97); }
-.primary-button, .secondary-button { min-height: 48px; border: 1px solid #b7833d; border-radius: 5px; font-size: 16px; font-weight: 600; }
+.primary-button, .secondary-button, .delete-button { min-height: 48px; border: 1px solid #b7833d; border-radius: 5px; font-size: 16px; font-weight: 600; }
 .primary-button { width: 100%; background: #b77c30; color: #fff; }
 .primary-button:disabled { opacity: .48; cursor: default; }
 .secondary-button { width: 100%; background: transparent; color: #e1c28d; }
+.delete-button { width: 100%; margin-top: 10px; background: transparent; border-color: #9c4a3a; color: #d98a76; }
+.delete-button:disabled { opacity: .48; cursor: default; }
+.prayer-delete-dialog { background: #1b1815; }
+.delete-confirm-text { padding: 26px 24px; color: #e1c28d; font-size: 15px; line-height: 1.6; text-align: center; }
 .create-scroll { padding-top: 18px; }
 .form-section { margin-bottom: 22px; }
 .form-label { display: block; margin-bottom: 9px; color: #eddbbd; font-size: 14px; font-weight: 600; }

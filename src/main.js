@@ -234,6 +234,7 @@ Vue.mixin({
       if (!space) return ''
       if (space.prayerCategory === 'BUDDHIST') return 'prayer_buddhist'
       if (space.prayerCategory === 'TAOIST') return 'prayer_taoist'
+      if (space.prayerCategory === 'ANCESTOR') return 'prayer_ancestor'
       return ''
     },
     initBgm(space){
