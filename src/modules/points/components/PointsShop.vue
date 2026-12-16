@@ -12,7 +12,7 @@
         <div v-for="item in products" :key="item.productId" class="product-card">
           <div class="product-info">
             <strong>{{ item.label || (item.points + $t('点数')) }}</strong>
-            <span class="product-price">{{ prices[item.productId] || '' }}</span>
+            <span class="product-price">{{ priceText(item) }}</span>
           </div>
           <van-button size="small" type="primary" :loading="busyId === item.productId" @click="buy(item)">{{ $t('购买') }}</van-button>
         </div>
@@ -39,6 +39,18 @@
         </div>
         <div v-if="!logs.length" class="empty">{{ $t('暂无点数流水') }}</div>
       </div>
+
+      <!-- iOS 审核合规：App 内必须能访问隐私政策与用户协议（暂用彼岸思念文档，后续替换链接即可） -->
+      <div class="legal-card">
+        <div class="legal-row" @click="goPrivacy">
+          <span>{{ $t('隐私政策') }}</span>
+          <i>›</i>
+        </div>
+        <div class="legal-row" @click="goTerms">
+          <span>{{ $t('用户协议') }}</span>
+          <i>›</i>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -47,14 +59,24 @@
 import PageHeader from '@/modules/widget/PageHeader'
 import { isNative } from '@/native/platform'
 import * as iap from '@/native/iap'
+import { openLegalDoc } from '@/config/utils'
+
+// 云币充值档位：与 App Store Connect 的四个消耗型商品一一对应
+const POINT_PRODUCTS = [
+  { productId: iap.QIFU_POINT_PRODUCTS.POINT_100, points: 100 },
+  { productId: iap.QIFU_POINT_PRODUCTS.POINT_500, points: 500 },
+  { productId: iap.QIFU_POINT_PRODUCTS.POINT_1000, points: 1000 },
+  { productId: iap.QIFU_POINT_PRODUCTS.POINT_2000, points: 2000 }
+]
 
 export default {
   name: 'PointsShop',
   components: { PageHeader },
   data () {
     return {
-      products: [],
+      products: POINT_PRODUCTS,
       prices: {},
+      priceLoading: true,
       balance: 0,
       orders: [],
       logs: [],
@@ -71,26 +93,52 @@ export default {
   },
   methods: {
     async load () {
+      this.loadPrices()
       try {
-        const [catalog, wallet, orderData, logData] = await Promise.all([
-          $API.points.products(),
+        const [wallet, orderData, logData] = await Promise.all([
           $API.points.wallet(),
           $API.points.orders(),
           $API.points.logs()
         ])
-        this.products = catalog.list || []
         this.balance = wallet.point || 0
         this.orders = orderData.list || []
         this.logs = logData.list || []
-        if (isNative()) {
-          const entries = await Promise.all(this.products.map(async item => [item.productId, await iap.getPriceOnly(item.productId)]))
-          const prices = {}
-          entries.forEach(entry => { prices[entry[0]] = entry[1] })
-          this.prices = prices
-        }
       } catch (error) {
         this.$toast(this.$t('加载失败，请稍后重试'))
       }
+    },
+    // 价格独立于账号接口加载：接口失败也不影响 App Store 价格展示
+    async loadPrices () {
+      if (!isNative()) {
+        this.priceLoading = false
+        return
+      }
+      this.priceLoading = true
+      try {
+        const ids = this.products.map(item => item.productId)
+        let prices = await iap.getPrices(ids)
+        // 偶发查询失败时补一次；仍缺的通常是 App Store Connect 商品状态/ID 问题
+        let missing = ids.filter(id => !prices[id])
+        if (missing.length) {
+          await new Promise(resolve => setTimeout(resolve, 800))
+          const retry = await iap.getPrices(missing)
+          prices = Object.assign({}, prices, retry)
+          missing = ids.filter(id => !prices[id])
+        }
+        if (missing.length) {
+          console && console.log && console.log('[points] App Store 未返回价格的商品:', missing)
+        }
+        this.prices = prices
+      } catch (error) {
+        this.prices = {}
+      } finally {
+        this.priceLoading = false
+      }
+    },
+    priceText (item) {
+      const price = this.prices[item.productId]
+      if (price) return price
+      return this.priceLoading ? this.$t('价格获取中') : this.$t('价格暂不可用')
     },
     async buy (item) {
       if (!isNative()) {
@@ -130,6 +178,12 @@ export default {
     switchTab (tab) {
       this.tab = tab
     },
+    goPrivacy () {
+      openLegalDoc('privacy', '隐私政策')
+    },
+    goTerms () {
+      openLegalDoc('agreement', '用户协议')
+    },
     formatTime (value) {
       if (!value) return ''
       const d = new Date(value)
@@ -148,7 +202,7 @@ export default {
 .section-title { margin: 22px 0 10px; font-size: 15px; font-weight: 500; color: #d8b77f; }
 .product-list { display: flex; flex-direction: column; gap: 10px; }
 .product-card { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border: 1px solid rgba(193,144,81,.25); border-radius: 8px; background: rgba(255,255,255,.03); }
-.product-info { display: flex; flex-direction: column; gap: 4px; font-size: 15px; }
+.product-info { display: flex; align-items: baseline; gap: 8px; font-size: 15px; }
 .product-price { color: #e9bd6a; font-size: 13px; }
 .tip { margin: 12px 0 20px; color: #9d8e79; font-size: 12px; line-height: 1.6; }
 .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -159,4 +213,8 @@ export default {
 .record-row .plus { color: #8fd18b; }
 .record-row small { color: #8b7e6c; font-size: 11px; }
 .empty { padding: 24px 0; color: #8b7e6c; text-align: center; font-size: 13px; }
+.legal-card { margin-top: 24px; border: 1px solid rgba(193,144,81,.25); border-radius: 8px; background: rgba(255,255,255,.03); overflow: hidden; }
+.legal-row { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 13px; color: #d8b77f; }
+.legal-row + .legal-row { border-top: 1px solid rgba(193,144,81,.15); }
+.legal-row i { font-style: normal; color: #8b7e6c; font-size: 18px; }
 </style>

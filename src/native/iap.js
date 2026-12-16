@@ -11,9 +11,12 @@ export const IAP_PRODUCTS = {
   VIP_YEARLY: 'com.yugusoft.bian.yearly'   // 会员 按年（自动续期订阅）
 }
 
-// 祈福点数：消耗型内购（非订阅）
+// 云币充值：消耗型内购（非订阅），与 App Store Connect 商品 ID 一一对应
 export const QIFU_POINT_PRODUCTS = {
-  POINT_100: 'com.yugusoft.bian.qifu.point_100'
+  POINT_100: 'com.yugusoft.bian.qifu.points_100',
+  POINT_500: 'com.yugusoft.bian.qifu.points_500',
+  POINT_1000: 'com.yugusoft.bian.qifu.points_1000',
+  POINT_2000: 'com.yugusoft.bian.qifu.points_2000'
 }
 
 const CONSUMABLE_PRODUCT_IDS = Object.keys(QIFU_POINT_PRODUCTS).map(k => QIFU_POINT_PRODUCTS[k])
@@ -306,6 +309,23 @@ export function getPriceOnly(productId) {
   }).catch(e => {
     console && console.log && console.log('[iap] 只读商品查询失败: ' + (e && (e.message || JSON.stringify(e))))
     return ''
+  })
+}
+
+/**
+ * 批量只读查询多个 App Store 商品的价格。
+ * 一次 StoreKit 请求比多个并发请求更稳；返回 productId -> 本地化价格。
+ */
+export function getPrices(productIds) {
+  const ids = (productIds || []).filter(Boolean)
+  if (!isNative() || !BianProductPrice || !ids.length) return Promise.resolve({})
+  return Promise.resolve(BianProductPrice.getPrice({ ids })).then(r => {
+    const prices = (r && r.prices) || {}
+    console && console.log && console.log('[iap] 批量只读商品查询: ' + JSON.stringify(prices))
+    return prices
+  }).catch(e => {
+    console && console.log && console.log('[iap] 批量只读商品查询失败: ' + (e && (e.message || JSON.stringify(e))))
+    return {}
   })
 }
 
