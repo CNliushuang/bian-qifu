@@ -313,6 +313,23 @@ export function getPriceOnly(productId) {
 }
 
 /**
+ * 批量只读查询多个 App Store 商品的价格。
+ * 一次 StoreKit 请求比多个并发请求更稳；返回 productId -> 本地化价格。
+ */
+export function getPrices(productIds) {
+  const ids = (productIds || []).filter(Boolean)
+  if (!isNative() || !BianProductPrice || !ids.length) return Promise.resolve({})
+  return Promise.resolve(BianProductPrice.getPrice({ ids })).then(r => {
+    const prices = (r && r.prices) || {}
+    console && console.log && console.log('[iap] 批量只读商品查询: ' + JSON.stringify(prices))
+    return prices
+  }).catch(e => {
+    console && console.log && console.log('[iap] 批量只读商品查询失败: ' + (e && (e.message || JSON.stringify(e))))
+    return {}
+  })
+}
+
+/**
  * 读取商品在 App Store 的本地化价格（订阅页展示「按年支付，¥199.00/年」）。
  * 价格必须来自 StoreKit：App Store Connect 调价、不同国家/地区的货币与税费
  * 都会自动跟随，前端写死会与审核看到的实际价格不一致。

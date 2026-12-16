@@ -115,9 +115,19 @@ export default {
       }
       this.priceLoading = true
       try {
-        const entries = await Promise.all(this.products.map(async item => [item.productId, await iap.getPriceOnly(item.productId)]))
-        const prices = {}
-        entries.forEach(entry => { prices[entry[0]] = entry[1] })
+        const ids = this.products.map(item => item.productId)
+        let prices = await iap.getPrices(ids)
+        // 偶发查询失败时补一次；仍缺的通常是 App Store Connect 商品状态/ID 问题
+        let missing = ids.filter(id => !prices[id])
+        if (missing.length) {
+          await new Promise(resolve => setTimeout(resolve, 800))
+          const retry = await iap.getPrices(missing)
+          prices = Object.assign({}, prices, retry)
+          missing = ids.filter(id => !prices[id])
+        }
+        if (missing.length) {
+          console && console.log && console.log('[points] App Store 未返回价格的商品:', missing)
+        }
         this.prices = prices
       } catch (error) {
         this.prices = {}
