@@ -1006,35 +1006,31 @@ export default {
       this.paperMoneyWish = ''
       this.showPaperMoneyDialog = true
     },
-    confirmPaperMoney () {
+    async confirmPaperMoney () {
       if (!this.currentSpace || this.buyingPaperMoney) return
       this.buyingPaperMoney = true
       const spaceId = this.currentSpace.id
       const content = this.paperMoneyWish
-      $API.space.buy({ spaceId, productId: 'item-zhi-qian' }, (rsp) => {
-        this.buyingPaperMoney = false
-        if (!rsp || rsp.error) {
-          if (rsp && rsp.errorCode === -9999) {
-            this.$toast(rsp.error || this.$t('余额不足，请先充值'))
-            setTimeout(() => Link('/store/info?space_id=' + spaceId), 1500)
-          } else {
-            this.$toast((rsp && rsp.error) || this.$t('购买失败，请稍后重试'))
-          }
-          return
-        }
+      try {
+        const rsp = await PrayerApi.buy(spaceId, 'item-zhi-qian', { content, visibility: 'PRIVATE' })
         this.showPaperMoneyDialog = false
         this.showPaperMoney = true
         if (!Array.isArray(this.currentSpace.products)) this.currentSpace.products = []
         if (this.currentSpace.products.indexOf('item-zhi-qian') < 0) this.currentSpace.products.push('item-zhi-qian')
-        if (content) {
-          const record = { id: Date.now(), actionType: 'ZHIQIAN', content, visibility: 'PRIVATE', createDate: new Date().toISOString() }
-          this.actionRecords.unshift(record)
-        }
+        if (rsp && rsp.record) this.actionRecords.unshift(rsp.record)
         this.$toast(this.$t('纸钱已送达'))
-      }, () => {
+      } catch (error) {
+        const data = error && error.response && error.response.data
+        const code = data && data.errorCode
+        if (code === -9999 || (data && String(data.error || '').indexOf('余额不足') > -1)) {
+          this.$toast(data.error || this.$t('余额不足，请先充值'))
+          setTimeout(() => Link('/store/info?space_id=' + spaceId), 1500)
+        } else {
+          this.handlePrayerError(error, '购买失败，请稍后重试')
+        }
+      } finally {
         this.buyingPaperMoney = false
-        this.$toast(this.$t('购买失败，请稍后重试'))
-      })
+      }
     },
     async saveAction () {
       if (!this.currentSpace || this.savingAction) return
