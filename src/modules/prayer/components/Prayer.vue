@@ -156,10 +156,11 @@
         </button>
       </aside>
 
-      <nav class="offering-actions" :aria-label="$t('祈福操作')">
+      <nav class="offering-actions" :class="{ 'with-paper-money': isAncestorSpace }" :aria-label="$t('祈福操作')">
         <button v-for="action in actionButtons" :key="action.id" type="button" :disabled="!currentSpace || savingAction" @click="openAction(action.id)">
           {{ $t(action.label) }}
         </button>
+        <button v-if="isAncestorSpace" type="button" :disabled="!currentSpace || buyingPaperMoney" @click="openPaperMoney">{{ $t('纸钱') }}</button>
         <button type="button" :aria-label="$t('更多') + '：' + $t('个人信息')" @click="openProfile">{{ $t('更多') }}</button>
       </nav>
 
@@ -171,6 +172,9 @@
       <div v-show="showBaifo" class="baifo-overlay" aria-hidden="true">
         <img :src="baifoGif" alt="" />
       </div>
+
+      <!-- 先辈纸钱燃烧火焰 -->
+      <PrayerPaperMoney :active="showPaperMoney" />
     </section>
 
     <section v-else-if="mode === 'picker'" class="prayer-subpage">
@@ -312,6 +316,14 @@
       <div v-else class="history-empty">{{ $t('还没有祈福记录') }}</div>
     </van-popup>
 
+    <van-popup v-model="showPaperMoneyDialog" get-container="body" position="bottom" round close-on-popstate class="prayer-action-sheet" :aria-label="$t('烧纸钱')">
+      <div class="sheet-heading"><h2>{{ $t('烧纸钱') }}</h2><button type="button" :aria-label="$t('关闭')" @click="showPaperMoneyDialog = false"><van-icon name="cross" aria-hidden="true" /></button></div>
+      <p class="paper-money-tip">{{ $t('烧纸钱将消耗8云币') }}</p>
+      <label class="wish-label" for="paper-money-wish">{{ $t('祈愿内容（选填）') }}</label>
+      <textarea id="paper-money-wish" v-model.trim="paperMoneyWish" maxlength="300" :placeholder="$t('写下此刻的祈愿')"></textarea>
+      <div class="sheet-actions"><button type="button" class="secondary-button" @click="showPaperMoneyDialog = false">{{ $t('取消') }}</button><button type="button" class="primary-button" :disabled="buyingPaperMoney" @click="confirmPaperMoney">{{ buyingPaperMoney ? $t('正在提交…') : $t('确定') }}</button></div>
+    </van-popup>
+
     <van-dialog
       v-model="showDisclaimer"
       :show-cancel-button="false"
@@ -347,6 +359,7 @@ import { categories, objects, flowerOptions, foodOfferingCategories, foodOfferin
 import IncenseSmoke from '@/modules/space/components/sacrifice/incenseSmoke'
 import flameLayer from '@/modules/space/components/sacrifice/flameLayer'
 import AtmospherePlayer from '../atmosphere'
+import PrayerPaperMoney from './PrayerPaperMoney'
 const baifoGif = require('@/modules/space/components/sacrifice/images/baifo.gif')
 const disclaimerStorageKey = 'bian-prayer-disclaimer-confirmed'
 
@@ -378,6 +391,7 @@ const MOBILE_OFFERING_IMAGES = {
 
 export default {
   name: 'Prayer',
+  components: { PrayerPaperMoney },
   data () {
     return {
       mode: 'scene',
@@ -422,6 +436,10 @@ export default {
       showDisclaimer: false,
       showDeleteDialog: false,
       deletingSpace: false,
+      showPaperMoneyDialog: false,
+      buyingPaperMoney: false,
+      paperMoneyWish: '',
+      showPaperMoney: false,
       wishContent: '',
       visibility: 'PRIVATE',   // 固定私语，不展示留言/私语选择
       selectedAction: 'INCENSE',
@@ -455,6 +473,9 @@ export default {
     },
     ancestorSpaces () {
       return this.spaces.filter(item => item.prayerCategory === 'ANCESTOR')
+    },
+    isAncestorSpace () {
+      return !!(this.currentSpace && this.currentSpace.prayerCategory === 'ANCESTOR')
     },
     // 牌位文字的公共展示数据：返回要显示的行（佛菩萨 1 行；先辈 TEXT/SINGLE 1 行；双人 2 行，父在前母在后）
     tabletLines () {
@@ -759,7 +780,13 @@ export default {
       this.actionRecords = await PrayerApi.listActions(spaceId)
       this.incenseLit = this.activeRecords.some(record => record.actionType === 'INCENSE')
       this.showIncense = this.incenseLit
+      this.syncPaperMoneyState()
       this.syncEffects()
+    },
+    syncPaperMoneyState () {
+      const space = this.currentSpace
+      const products = space && space.products
+      this.showPaperMoney = !!(this.isAncestorSpace && Array.isArray(products) && products.indexOf('item-zhi-qian') >= 0)
     },
     // 根据当前记录恢复视觉特效：三路烟雾 + 烛火
     syncEffects () {
@@ -895,6 +922,7 @@ export default {
       // 已进入场景：后续点「更换对象」应走更新当前空间，不再当「从首页创建」处理
       this.pickerFromList = false
       localStorage.setItem(this.storageKey, String(space.id))
+      this.syncPaperMoneyState()
       if (this.preview) {
         this.loadPreviewRecords()
       } else {
@@ -968,6 +996,45 @@ export default {
       this.wishContent = ''
       this.visibility = 'PRIVATE'
       this.showActionDialog = true
+    },
+    openPaperMoney () {
+      if (!this.currentSpace || !this.isAncestorSpace) return
+      if (String(this.currentSpace.id).indexOf('preview') === 0) {
+        this.$toast(this.$t('预览模式不支持购买'))
+        return
+      }
+      this.paperMoneyWish = ''
+      this.showPaperMoneyDialog = true
+    },
+    confirmPaperMoney () {
+      if (!this.currentSpace || this.buyingPaperMoney) return
+      this.buyingPaperMoney = true
+      const spaceId = this.currentSpace.id
+      const content = this.paperMoneyWish
+      $API.space.buy({ spaceId, productId: 'item-zhi-qian' }, (rsp) => {
+        this.buyingPaperMoney = false
+        if (!rsp || rsp.error) {
+          if (rsp && rsp.errorCode === -9999) {
+            this.$toast(rsp.error || this.$t('余额不足，请先充值'))
+            setTimeout(() => Link('/store/info?space_id=' + spaceId), 1500)
+          } else {
+            this.$toast((rsp && rsp.error) || this.$t('购买失败，请稍后重试'))
+          }
+          return
+        }
+        this.showPaperMoneyDialog = false
+        this.showPaperMoney = true
+        if (!Array.isArray(this.currentSpace.products)) this.currentSpace.products = []
+        if (this.currentSpace.products.indexOf('item-zhi-qian') < 0) this.currentSpace.products.push('item-zhi-qian')
+        if (content) {
+          const record = { id: Date.now(), actionType: 'ZHIQIAN', content, visibility: 'PRIVATE', createDate: new Date().toISOString() }
+          this.actionRecords.unshift(record)
+        }
+        this.$toast(this.$t('纸钱已送达'))
+      }, () => {
+        this.buyingPaperMoney = false
+        this.$toast(this.$t('购买失败，请稍后重试'))
+      })
     },
     async saveAction () {
       if (!this.currentSpace || this.savingAction) return
@@ -1126,6 +1193,7 @@ export default {
       return tablets[space.plaqueStyleId] || tablets.rosewood
     },
     actionLabel (id) {
+      if (id === 'ZHIQIAN') return '烧纸钱'
       const action = this.actionButtons.find(item => item.id === id)
       return action ? action.label : '祈福'
     },
@@ -1311,6 +1379,7 @@ export default {
 .prayer-tools { position: absolute; z-index: 3; right: 10px; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; display: flex; flex-direction: column; gap: 10px; background: transparent; }
 .tool-button { width: 44px; height: 44px; border: 0; }
 .offering-actions { position: absolute; z-index: 3; left: 8px; right: 8px; bottom: ~"max(8px, env(safe-area-inset-bottom))"; display: grid; grid-template-columns: ~"repeat(4, minmax(0, 1fr))"; gap: 4px; }
+.offering-actions.with-paper-money { grid-template-columns: ~"repeat(5, minmax(0, 1fr))"; }
 .offering-actions button { min-width: 0; min-height: 46px; padding: 0 4px; border: 0; background: #c98934; color: #fff; font-size: 16px; font-weight: 600; }
 .offering-actions button:disabled { opacity: .48; cursor: default; }
 
@@ -1382,6 +1451,7 @@ export default {
 .prayer-action-sheet textarea { width: 100%; min-height: 104px; box-sizing: border-box; margin-bottom: 10px; padding: 12px; border: 1px solid rgba(193, 144, 81, .3); border-radius: 5px; resize: vertical; background: #0d0a08; color: #f5ead6; font: inherit; font-size: 15px; }
 .prayer-action-sheet textarea::placeholder { color: #817666; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.paper-money-tip { margin: 0 0 14px; color: #c9ab7a; font-size: 13px; line-height: 1.5; text-align: center; }
 .prayer-history-sheet { min-height: 230px; }
 .history-list { max-height: 58vh; overflow: auto; }
 .history-row { padding: 12px 2px; border-bottom: 1px solid rgba(193, 144, 81, .18); }
