@@ -1039,6 +1039,8 @@
   "点数明细": "Cloud Coin Details",
   "当前点数": "Current Cloud Coins",
   "购买点数": "Buy Cloud Coins",
+  "价格获取中": "Loading price…",
+  "价格暂不可用": "Price unavailable",
   "充值祈福点数": "Recharge Cloud Coins",
   "点数": "cloud coins",
   "购买": "Buy",

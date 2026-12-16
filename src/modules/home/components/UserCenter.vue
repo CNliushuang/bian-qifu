@@ -673,7 +673,8 @@ export default {
     // 上次付款后没 finish 的交易，进本页时自动补一次校验发货。
     // 必须按 productId 分流：点数是消耗型商品，走 /qifu/points/verify；其余按会员订阅处理。
     iap.setApprovedHandler(payload => {
-      if (payload && payload.productId === iap.QIFU_POINT_PRODUCTS.POINT_100){
+      const pointIds = Object.values(iap.QIFU_POINT_PRODUCTS)
+      if (payload && pointIds.indexOf(payload.productId) > -1){
         this.verifyPointOrder(payload)
         return
       }
