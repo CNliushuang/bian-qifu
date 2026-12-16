@@ -1,6 +1,6 @@
 <template>
   <div v-show="active" class="prayer-paper-money">
-    <div class="inner"><canvas ref="fireCanvas" class="fire-canvas"></canvas></div>
+    <canvas ref="fireCanvas" class="fire-canvas"></canvas>
   </div>
 </template>
 
@@ -261,23 +261,33 @@ export default {
 </script>
 
 <style lang="less" scoped>
+// 与纪念馆祭拜页 .big-fire-box 一致：火炉底图 + canvas 火焰，定位在供品区上方
 .prayer-paper-money {
   position: absolute;
+  z-index: 1;
   left: 50%;
   margin-left: -50px;
-  bottom: ~"max(70px, calc(env(safe-area-inset-bottom) + 70px))";
+  bottom: ~"calc(max(150px, env(safe-area-inset-bottom) + 140px))";
   width: 100px;
   height: 100px;
-  z-index: 2;
+  background-image: url('~@/modules/space/components/sacrifice/images/item_huo_lu.png');
+  background-size: 100% 100%;
   pointer-events: none;
 }
-.prayer-paper-money .inner { width: 100%; height: 100%; }
 .fire-canvas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 31px;
   width: 100px;
   height: 100px;
+  margin: 0 auto;
   border-radius: 50%;
-  animation: prayer-fire-fade 2000ms 300ms forwards;
+  animation: prayer-fire-fade 2000ms 1000ms forwards;
   opacity: 0;
 }
 @keyframes prayer-fire-fade { to { opacity: 1; } }
+@media (max-width: 600px) {
+  .prayer-paper-money { bottom: ~"calc(max(136px, env(safe-area-inset-bottom) + 126px))"; }
+}
 </style>
