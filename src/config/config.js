@@ -8,6 +8,8 @@ const config_server = {
   //           VIP 祭品免费，非 VIP 引导开通会员（iOS 走 App Store 内购）
   // iOS 上架必须 false：App 内不得出现第三方支付购买虚拟货币（审核 3.1.1）
   supportPoint:false,
+  // UID 调试登录入口总开关：正式包必须 false，仅内测调试时改为 true
+  showUidDebugLogin:false,
   // 账号设置页单独展示「云币余额 + 充值 + 祭奠物品列表」。
   // 与 supportPoint 解耦：不影响馆内商城的会员模式；如需上架前隐藏，改为 false。
   supportUserCenterMall:true,
