@@ -22,8 +22,8 @@ export const Link = (url, query,replace) => {
 
 /*官方隐私政策与用户协议地址：改由 App 内网页容器（/webdoc）打开，页面自带返回按钮*/
 export const LEGAL_DOC_URLS = {
-  privacy: 'https://web-ba.yugusoft.com/bian_legal/privacy_policy.html',
-  agreement: 'https://web-ba.yugusoft.com/bian_legal/user_agreement.html'
+  privacy: 'https://web-ba.yugusoft.com/bian_legal/qifu_privacy_policy.html',
+  agreement: 'https://web-ba.yugusoft.com/bian_legal/qifu_user_agreement.html'
 }
 
 // 打开 App 内网页容器页
