@@ -38,14 +38,18 @@
         <div class="list-header">
           <div class="title">{{ $t('我的祈福馆') }}</div>
         </div>
-        <button v-for="item in prayerList" :key="item.id" type="button" class="prayer-row" @click.tap="goPrayerSpace(item)">
-          <img :src="prayerImage(item)" alt="" />
-          <span class="prayer-copy">
-            <strong>{{ item.name }}</strong>
-            <small>{{ $t(prayerCategoryLabel(item)) }}</small>
-          </span>
-          <van-icon name="arrow" aria-hidden="true" />
-        </button>
+        <div v-for="item in prayerList" :key="item.id" class="prayer-row">
+          <button type="button" class="prayer-row-main" @click.tap="goPrayerSpace(item)">
+            <img :src="prayerImage(item)" alt="" />
+            <span class="prayer-copy">
+              <strong>{{ item.name }}</strong>
+              <small>{{ $t(prayerCategoryLabel(item)) }}</small>
+            </span>
+          </button>
+          <button type="button" class="prayer-row-more" :aria-label="$t('更多操作')" @click.tap.stop="openPrayerMenu(item)">
+            <van-icon name="ellipsis" aria-hidden="true" />
+          </button>
+        </div>
       </div>
       <div class="empty" v-else-if="listLoaded">
         <div class="text">
@@ -71,6 +75,15 @@
       close-on-click-action
       @select="onActionSelect"
       @click-overlay="onActionClose">
+    </van-action-sheet>
+    <!-- 祈福馆列表项：更多操作（进入祈福 / 删除） -->
+    <van-action-sheet
+      v-model="showPrayerMenu"
+      :actions="prayerMenuActions"
+      close-on-popstate
+      close-on-click-action
+      :cancel-text="$t('取消')"
+      @select="onPrayerMenuSelect">
     </van-action-sheet>
     <van-dialog
       v-model="showDeleteDialog"
@@ -138,6 +151,12 @@
       return {
         list:[],
         prayerList:[],   // 祈福馆列表（后端 /prayer/spaces）
+        showPrayerMenu:false,
+        prayerMenuTarget:null,
+        prayerMenuActions:[
+          { name: '进入祈福', value: 'enter' },
+          { name: '删除', value: 'delete', color: '#d43c3c' }
+        ],
         isShowMoreMenu:false,
         menuList:[],
         loginState:LoginState.UNDO,
@@ -227,7 +246,37 @@
         return map[space.prayerCategory] || '祈福'
       },
       goPrayerSpace(item){
+        this.showPrayerMenu = false
+        this.prayerMenuTarget = null
         Link(`/prayer/${item.id}`)
+      },
+      openPrayerMenu(item){
+        this.prayerMenuTarget = item
+        this.showPrayerMenu = true
+      },
+      onPrayerMenuSelect(action){
+        const item = this.prayerMenuTarget
+        this.showPrayerMenu = false
+        if (!item || !action) return
+        if (action.value === 'enter') {
+          this.goPrayerSpace(item)
+        } else if (action.value === 'delete') {
+          this.deletePrayerSpace(item)
+        }
+      },
+      deletePrayerSpace(item){
+        if (!item || !item.id) return
+        this.$dialog.confirm({
+          title: this.$t('删除'),
+          message: this.$t('删除当前祈福对象后不可恢复，确定删除吗？')
+        }).then(() => {
+          PrayerApi.deleteSpace(item.id).then(() => {
+            this.prayerList = this.prayerList.filter(row => String(row.id) !== String(item.id))
+            this.$toast(this.$t('删除成功'))
+          }).catch(() => {
+            this.$toast(this.$t('删除失败，请稍后重试'))
+          })
+        }).catch(() => {})
       },
       getSpacesPersonal(){
         $API.home.getSpaceList((rsp)=>{
@@ -767,6 +816,9 @@
       this.initMortuary();
     },
     activated(){
+      // 页面重新显示时强制收起「更多」菜单，避免从祈福页返回后菜单残留
+      this.showPrayerMenu = false
+      this.prayerMenuTarget = null
       if (this.loginState === LoginState.DONE && this.needRefreshList){
         this.needRefreshList = false
         this.getSpaceList()
@@ -835,6 +887,7 @@
   .main-container {
     height: 100%;
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     .mortuary-container{
@@ -898,35 +951,56 @@
           }
         }
         .prayer-row{
+          box-sizing:border-box;
           display:flex;
           align-items:center;
-          gap:12px;
           width:100%;
           min-height:72px;
-          padding:10px 20px;
-          border:0;
+          padding:0 12px 0 20px;
           border-bottom:1px solid #eee;
           background:#fff;
-          text-align:left;
-          font:inherit;
-          cursor:pointer;
-          img{
-            width:48px;
-            height:64px;
-            object-fit:contain;
-            background:#120f0c;
-            border-radius:4px;
-          }
-          .prayer-copy{
+          .prayer-row-main{
             display:flex;
             flex:1;
-            flex-direction:column;
-            gap:4px;
+            align-items:center;
+            gap:12px;
             min-width:0;
-            strong{ font-size:15px; color:#333; }
-            small{ font-size:12px; color:#999; }
+            min-height:72px;
+            padding:10px 0;
+            border:0;
+            background:transparent;
+            text-align:left;
+            font:inherit;
+            cursor:pointer;
+            img{
+              width:48px;
+              height:64px;
+              object-fit:contain;
+              background:#120f0c;
+              border-radius:4px;
+            }
+            .prayer-copy{
+              display:flex;
+              flex:1;
+              flex-direction:column;
+              gap:4px;
+              min-width:0;
+              overflow:hidden;
+              strong{ font-size:15px; color:#333; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+              small{ font-size:12px; color:#999; }
+            }
           }
-          .van-icon{ color:#999; }
+          .prayer-row-more{
+            display:flex;
+            flex:0 0 40px;
+            align-items:center;
+            justify-content:center;
+            align-self:stretch;
+            border:0;
+            background:transparent;
+            cursor:pointer;
+            .van-icon{ color:#999; font-size:20px; }
+          }
         }
       }
       .empty {
