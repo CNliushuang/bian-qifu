@@ -1322,7 +1322,7 @@ export default {
 .tablet-columns { display: flex; flex-direction: row-reverse; align-items: flex-start; justify-content: center; gap: 10px; }
 .tablet-line { writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 5px; color: #f6db95; font-family: STKaiti, KaiTi, serif; font-size: clamp(15px, 4.2vw, 22px); text-align: center; text-shadow: 0 1px 4px #571800; }
 .tablet-shared { letter-spacing: 5px; }
-.offerings-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
+.offerings-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(150px, env(safe-area-inset-bottom) + 140px))"; height: 20vw; max-height: 110px; min-height: 72px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(193, 144, 81, .55) transparent; }
 .offerings-stage:focus-visible { outline: 2px solid #efd093; outline-offset: 2px; }
 .offerings-stage::-webkit-scrollbar { height: 2px; }
 .offerings-stage::-webkit-scrollbar-track { background: transparent; }
@@ -1338,16 +1338,17 @@ export default {
 }
 .atmosphere-layer { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 .atmosphere-canvas { display: block; width: 100%; height: 100%; }
-.flower-offering, .fruit-offering, .food-offering, .lamp-offering { flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; align-self: flex-end; scroll-snap-align: start; }
+.flower-offering, .fruit-offering, .food-offering { flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; align-self: flex-end; scroll-snap-align: start; }
+.lamp-offering { flex: 0 0 auto; width: ~"min(8.8vw, 38.4px)"; height: ~"min(8.8vw, 38.4px)"; align-self: flex-end; scroll-snap-align: start; }
 .ritual-stage { position: absolute; z-index: 1; left: 11%; right: ~"max(56px, 11%)"; bottom: ~"calc(max(214px, env(safe-area-inset-bottom) + 204px))"; height: 20vw; max-height: 96px; min-height: 76px; display: flex; align-items: flex-end; justify-content: center; gap: ~"min(2vw, 10px)"; }
 .ritual-stage::before { content: ''; position: absolute; left: -4%; right: -4%; bottom: -4px; height: 10px; border-radius: 50%; background: linear-gradient(90deg, transparent, rgba(139, 88, 39, .5) 12%, rgba(207, 148, 76, .68) 50%, rgba(139, 88, 39, .5) 88%, transparent); box-shadow: 0 4px 12px rgba(0, 0, 0, .6); pointer-events: none; }
-.lamp-wrap { position: relative; flex: 0 0 auto; width: ~"min(11vw, 48px)"; height: ~"min(11vw, 48px)"; display: flex; align-items: flex-end; justify-content: center; }
+.lamp-wrap { position: relative; flex: 0 0 auto; width: ~"min(8.8vw, 38.4px)"; height: ~"min(8.8vw, 38.4px)"; display: flex; align-items: flex-end; justify-content: center; }
 .eternal-lamp { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
 .incense-group { position: relative; z-index: 2; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; }
 .burner-offering { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .candle-wrap { position: relative; flex: 0 0 auto; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; background-position: center; background-repeat: no-repeat; background-size: 100% 100%; }
 .flame-anchor { position: absolute; left: 50%; top: -35%; width: 40%; height: 40%; transform: translateX(-50%); pointer-events: none; }
-.lamp-flame { top: -16px; width: ~"min(12.5vw, 60px)"; height: ~"min(12.5vw, 60px)"; transform: translateX(-50%) scale(.5); transform-origin: center top; }
+.lamp-flame { top: -13px; width: ~"min(10vw, 48px)"; height: ~"min(10vw, 48px)"; transform: translateX(-50%) scale(.5); transform-origin: center top; }
 .incense-sticks { position: absolute; z-index: 1; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%) scaleX(.9); background-position: center bottom; background-repeat: no-repeat; background-size: cover; pointer-events: none; }
 .incense-smoke-layer { position: absolute; z-index: 2; left: 50%; bottom: ~"calc(80% - 10px)"; width: 42px; height: 82px; transform: translateX(-50%); pointer-events: none; }
 .incense-smoke-canvas { position: absolute; bottom: ~"calc(100% - 10px)"; width: 42px; height: 112px; pointer-events: none; }
@@ -1460,7 +1461,7 @@ export default {
   .prayer-plaque { height: 40px; font-size: 17px; }
   .prayer-hero { top: 10%; bottom: 42%; }
   .prayer-hero.no-plaque { top: 6%; }
-  .offerings-stage { bottom: ~"calc(max(88px, env(safe-area-inset-bottom) + 78px))"; height: 18vw; }
+  .offerings-stage { bottom: ~"calc(max(136px, env(safe-area-inset-bottom) + 126px))"; height: 18vw; }
   .ritual-stage { bottom: ~"calc(max(196px, env(safe-area-inset-bottom) + 186px))"; height: 14vw; }
   .prayer-tools { bottom: ~"calc(max(88px, env(safe-area-inset-bottom) + 78px))"; }
 }

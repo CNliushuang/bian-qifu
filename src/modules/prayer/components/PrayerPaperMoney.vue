@@ -267,7 +267,7 @@ export default {
   z-index: 1;
   left: 50%;
   margin-left: -50px;
-  bottom: ~"calc(max(150px, env(safe-area-inset-bottom) + 140px))";
+  bottom: ~"calc(max(92px, env(safe-area-inset-bottom) + 82px))";
   width: 100px;
   height: 100px;
   background-image: url('~@/modules/space/components/sacrifice/images/item_huo_lu.png');
@@ -288,6 +288,6 @@ export default {
 }
 @keyframes prayer-fire-fade { to { opacity: 1; } }
 @media (max-width: 600px) {
-  .prayer-paper-money { bottom: ~"calc(max(136px, env(safe-area-inset-bottom) + 126px))"; }
+  .prayer-paper-money { bottom: ~"calc(max(88px, env(safe-area-inset-bottom) + 78px))"; }
 }
 </style>
